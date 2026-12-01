@@ -31,8 +31,14 @@ entries:
       name: passkeys-deny-default-authentication-flow
     attrs:
       expression: return False
+  # target is an attr, not an identifier: !Find returns the flow's own pk, but
+  # the binding stores the flow's PolicyBindingModel pk (a different UUID), so a
+  # lookup by target never finds the existing binding and every re-apply failed
+  # on the unique (policy, target, order) constraint. The deny-all policy is only
+  # ever bound here, so policy + order identify the binding.
   - model: authentik_policies.policybinding
     identifiers:
-      target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
       policy: !KeyOf deny-all
       order: 0
+    attrs:
+      target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
