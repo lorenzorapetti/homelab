@@ -14,7 +14,7 @@ spec:
   interval: 1h
   url: https://github.com/kubernetes-csi/external-snapshotter
   ref:
-    tag: v8.7.0                     # latest on 2026-11-22
+    tag: v8.7.1                     # latest on 2026-11-22
   ignore: |
     /*
     !/client/config/crd/
