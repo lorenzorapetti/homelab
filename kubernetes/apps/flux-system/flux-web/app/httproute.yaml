@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.networking.k8s.io/httproute_v1.json
+# The Web UI logs in against authentik itself (OIDC, /oauth2/callback), so no
+# ExternalAuth filter. Not the chart's web.httpRoute: flux-operator's
+# Kustomization has no ${SECRET_DOMAIN} substitution and never prunes.
+# ExternalDNS publishes flux.<domain> to Home DNS from this route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: flux-web
+spec:
+  parentRefs:
+    - name: main
+      namespace: kube-system
+      sectionName: https
+  hostnames: ["flux.${SECRET_DOMAIN}"]
+  rules:
+    - backendRefs:
+        - name: flux-operator
+          port: 9080

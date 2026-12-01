@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# flux-system's NetworkPolicies (the FluxInstance's allow-egress and the chart's
+# flux-operator-web) only admit pods. Cilium's Gateway proxies with the
+# reserved `ingress` identity, which no namespaceSelector matches, so the
+# Gateway needs its own rule to reach the Web UI on 9080.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: flux-web-from-gateway
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: flux-operator
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "9080"
+              protocol: TCP

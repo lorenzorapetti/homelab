@@ -1,0 +1,46 @@
+# The Flux Web UI OIDC client secret, for blueprints/flux.yaml (!Env). Same
+# value as web.config.authentication.oauth2.clientSecret in Secret
+# flux-web-values (flux-system).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: authentik-flux-oidc
+stringData:
+  FLUX_OIDC_CLIENT_SECRET: ENC[AES256_GCM,data:+SWfgz0YpCD+1DptouQ87woCBEQsJAeoq4yD5r1xE1MvCN4dLlW9KSHV1N+B5DTrP+n+QZVlbV85ek6jDg==,iv:3FplHgBArnu2Ifv+JzSF/TPZ9x4WUhcaGd8Rhr3J3cw=,tag:IiYipF2fV61KrF6iRiRJvQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB0b010Y2Myb215UHptRVBX
+        b1Z0NW9GOUM3Tm9Od3dKeTZzeTZ6b1RYc2cwCm5rQXBFZ0t6RjF1dzE0ZWMyY0dG
+        SHNya2JESmZ4OTc3YVNwWDRmMHFoY2sKLS0tIEhsY3BXZU92cmVPVVc4alZNUndW
+        Zy9tQitMZVJnMkRVZTB5c05oRmc2QVkK2V5115Cl3EOUct0YSfvfm9ijO+fwUEtO
+        xDpiKh87GvJOiynIZXVxwoVdW4z971Uvx20xygIR9ePMCzDUfod5Og==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1gt9a67gwv8jt30g4ul0rglfq38h0lreul89640jddz9xl0y9qpjs4tcggj
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-01T09:39:46Z"
+  mac: ENC[AES256_GCM,data:SWi0Q0YCc3U2O/b5aVQhKySLtTFHxcjp0ODMeQqfip5a4yAxYQDvSWk6Dcg+K5CoGQOJ/iTBGPq759qkfXCsaNrLkwJDqZkKRMSGwtwVPfh1EsyXpEOOC6M7sOzumV2/6DzaOI6gueD8vnBN/Pkrr1eYbR9wdO+WntxQXQjdwFY=,iv:ECIx744UhUHJs+cN4ssis8FJZN70xazxl1LKUOAqiqc=,tag:Hl2lYrVlHfjs+0eclQF/Dw==,type:str]
+  mac_only_encrypted: true
+  pgp:
+    - created_at: "2026-12-01T09:39:46Z"
+      enc: |-
+        -----BEGIN PGP MESSAGE-----
+
+        hQIMAwAAAAAAAAAAAQ//S7zST+PdFN8h8fp9ymmuehYNzlYGhkC7mRGFV40Em/WW
+        jO7qNMpAG0wS3micEHH9/MtD5KmSdxGOUIVdfAND4oq6h2rxWPyHmOnJumIOUhRR
+        tqGpzYzb+fXVLEzuLNaBrtFIAAYaUaPUT+70KL52/g93Q8DGHLyLlEcfQiusjKOA
+        wb17vbQbzOWJWhsUPbc58UUSzr1nSW+nNAjx1QjBfplzRWEGbzbXIZHW4s2Vb6FF
+        InDGT0LTYC0rTchIU8vzwWUgXLa/I8tpZV0VYd/RN8IC9XssejEzoufE2lY5AKWp
+        gujWzVBwqIGZOj4vo5IlcSKDRHru37G83KhegDm5Tn404w01u0jAQCBJvZCyj/TC
+        T60lPgvP5FggWe3w6tQsoqkGcmzPA59xxKdIL8wy1hamsdK2pSU3tdzJ6DRUIEfY
+        y3CqegOwkF87Fp7Y/SPnx05+JObXn1Ur5GKGQcstRDNmRZbNN08p+yftl9uBlXCb
+        IjsHG/veb4A28BN/K8FXKkSuk1QJXtPXhOGPs9frFYlfR7ICs9rK8F/Cr9BX2w5L
+        BgWerJAoQRGfBy0fZMpf+woitpe78vFnhZfbhFozLSIQCxGwntTs2qR4t27io9LX
+        ZuYFiZjxUiDOAMcsfZCDEDxUUWv5W6HD89+2aMVf27aZIK8wvyNHRIwfPECkiivS
+        XgGFTj+QMI7JN8h01trFs159MM+cfPFBsiFx72OPlQuFZowZfpfq9WbkeDhOcHQT
+        3zWOS2QSkC4/PS3riFMDV5VStE/8yMSd9C/sx9grNfO423BYt+27isrduC4gTNI=
+        =Y+ls
+        -----END PGP MESSAGE-----
+      fp: CFACE1C58F406FD74713AB0BF1F680022C252805
+  version: 3.13.3

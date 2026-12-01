@@ -18,6 +18,6 @@ configMapGenerator:
         grafana_dashboard: "1"
       annotations:
         grafana_folder: Kubernetes
-        # The JSON uses ${datasource}, $kind and label_replace's $1, which Flux
-        # must not substitute.
-        kustomize.toolkit.fluxcd.io/substitute: disabled
+# Flux substitutes ${SECRET_DOMAIN} in the JSON (the Flux Web UI link), so its
+# Grafana variables use the bare $var form, which Flux leaves alone: write
+# $datasource, never ${datasource}, or Flux blanks it.

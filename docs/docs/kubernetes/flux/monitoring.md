@@ -43,7 +43,7 @@ kubernetes/apps/flux-system/flux-monitoring/
 
 ## The dashboards
 
-**Flux** (`/d/flux`, folder **Kubernetes**), filterable by Kind and Namespace:
+**Flux** (`/d/flux`, folder **Kubernetes**), filterable by Kind and Namespace. Its **Flux Web UI** link opens [the Web UI](/kubernetes/flux/web-ui). Flux substitutes `${SECRET_DOMAIN}` in that link, so the dashboard's Grafana variables use the bare `$datasource` form, which Flux doesn't touch.
 
 - **Overview**: how many resources, how many not ready and suspended, the FluxInstance's state, the Flux and Flux Operator versions.
 - **Flux resources**: one row per resource with Ready, Suspended, the condition reason, the revision it last applied or fetched, and its source, path or URL. Not-ready rows sort first.

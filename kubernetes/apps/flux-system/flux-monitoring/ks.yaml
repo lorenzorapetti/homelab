@@ -19,6 +19,10 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/flux-system/flux-monitoring/app
   patches: []                       # required by the FluxInstance's injected patch
+  postBuild:
+    substituteFrom:                 # ${SECRET_DOMAIN} in the dashboard's Flux Web UI link
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:

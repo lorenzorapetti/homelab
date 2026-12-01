@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
+  - ./flux-web-values.sops.yaml  # Secret `flux-web-values`: the Web UI's web.config (valuesFrom)

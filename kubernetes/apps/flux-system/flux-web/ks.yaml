@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# The Flux Operator's Web UI at flux.<domain>: the route, the RBAC for whoever
+# logs in and the Cilium policy that lets the Gateway in. The UI itself and its
+# OIDC config come from the flux-operator release. Kept out of flux-operator/,
+# whose objects are never pruned, so these can be changed or removed like any
+# app's.
+# Docs: docs/docs/kubernetes/flux/web-ui.md
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app flux-web
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: flux-operator           # the Service, the flux-web-* ClusterRoles
+      namespace: flux-system
+    - name: gateway
+      namespace: kube-system
+    - name: authentik               # OIDC login
+      namespace: auth
+  interval: 1h
+  path: ./kubernetes/apps/flux-system/flux-web/app
+  patches: []                       # required by the FluxInstance's injected patch
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: flux-system
+  timeout: 5m

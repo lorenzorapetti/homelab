@@ -30,6 +30,9 @@ pages:
                   - title: Longhorn
                     url: https://longhorn.${SECRET_DOMAIN}
                     icon: sh:rancher-longhorn
+                  - title: Flux
+                    url: https://flux.${SECRET_DOMAIN}
+                    icon: di:flux-cd
               - title: Apps
                 links:
                   - title: Forgejo

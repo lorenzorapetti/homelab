@@ -37,7 +37,8 @@ spec:
       # authentik-forgejo-oidc holds FORGEJO_OIDC_CLIENT_SECRET for
       # blueprints/forgejo.yaml, authentik-orbit-oidc ORBIT_OIDC_CLIENT_SECRET
       # for blueprints/orbit.yaml, authentik-actual-oidc
-      # ACTUAL_OIDC_CLIENT_SECRET for blueprints/actual.yaml.
+      # ACTUAL_OIDC_CLIENT_SECRET for blueprints/actual.yaml, authentik-flux-oidc
+      # FLUX_OIDC_CLIENT_SECRET for blueprints/flux.yaml.
       envFrom:
         - secretRef:
             name: authentik-secrets
@@ -47,6 +48,8 @@ spec:
             name: authentik-orbit-oidc
         - secretRef:
             name: authentik-actual-oidc
+        - secretRef:
+            name: authentik-flux-oidc
       # CNPG generates the database password, so nobody knows it in advance.
       env:
         - name: AUTHENTIK_POSTGRESQL__PASSWORD

@@ -24,3 +24,13 @@ spec:
     serviceMonitor:
       create: true
       interval: 30s
+  # The Web UI's OIDC login (web.config), from SOPS Secret flux-web-values. It
+  # holds the client secret and the domain, so it can't sit in spec.values.
+  # bootstrap/helmfile ignores valuesFrom: a fresh cluster first gets the chart
+  # default, a read-only UI with no login, which nothing routes to until the
+  # flux-web Kustomization adds the HTTPRoute.
+  # Docs: docs/docs/kubernetes/flux/web-ui.md
+  valuesFrom:
+    - kind: Secret
+      name: flux-web-values
+      valuesKey: values.yaml

@@ -1,0 +1,53 @@
+# Extra Helm values for the flux-operator HelmRelease (valuesFrom): the Web
+# UI's config (web.config), which logs in against authentik with OIDC. It lives
+# here instead of spec.values because it holds the client secret and the
+# domain, and the flux-operator Kustomization has no variable substitution.
+# The client secret is the same value as FLUX_OIDC_CLIENT_SECRET in Secret
+# authentik-flux-oidc (auth).
+# Docs: docs/docs/kubernetes/flux/web-ui.md
+apiVersion: v1
+kind: Secret
+metadata:
+  name: flux-web-values
+  labels:
+    # helm-controller upgrades the release when this Secret changes.
+    reconcile.fluxcd.io/watch: Enabled
+stringData:
+  values.yaml: ENC[AES256_GCM,data:ZQ2kG0wT0JaRrocDuoJAcTdtqZ8/2BtTtZ387/jzsnKiOuoQ2cSZaOo/A2C58+yhrDWM+BBbwBe57Lw9tjRMzBBSpnwmo71icSwebtCl6zNDAA6kHfcF8SfzuWgrl3Ni8MYe9b+Uhvo9tIlQxnSEE9DDMy0NzxXeR13iY5QixlTaxqTUskBayJHuhf0DQjUNiOvxLjkYa9cGIdD5dzVLUMYDFkPDzDvAHni5P6pM8KSqRx8Ukk0+Te87Y4qbhUGOSMu/hRtfD/Vui1X6CNvAx1cnAuLq1F0uLaf7I67Z3/6276okVeXVoZN4R8+19AjB0HjM8ZBgwEeBexgmwRKaqrO02vMdNLY0EQtIh3QLSjrokHWF9XGTeztbmE8ivOFATg3iJt//Vis6UyLGAI4jfe/85QipAiJVqfbRXYP8MUaOh5a6M0qVOIiUncUzudd0ABzkYqZXVrNjEFd+L9h0aSgBgPOZnZD5nrY2x8XdueANIdhCkedp18zlN83DKVKi1+3jrkH5lBXChi3h2a1AJ5/BWzKtX7zDdGldzvpMLHXI/wwLoC7xRTD3+mxCIZlN4nFy3i75JL5qfMtCo26ti3ciKhVz8DdaqD1yNmFE/uU3giDcNeKLwOW9BJHs0wYw6EO4ENQG4iSpcTCdvyHCZgkM7o+5xvBtvwXD5zM8hUVGeJC8Q4nMJecnA1NdfwQBs5bIc25zRvWoUxK1VDgJ7rsqbWVAt5ytDp9gUtpEI2q37TpCauUSBNZc58Wrg+vcEhY3TKC7vj2lrmyLPU0A89b5HiGyJ5dklOGiyqu7CRve++hh3HK+XGqVwQwrjGrFZMvUEAvfYTgQilRHhtZNGq0DQTGCewGWAKcsrpWHnVSxF/BoyFejhVf5+Sdx4bl5T5LtEYQFpr6uj41aG2eUV2kDUOwCf23S,iv:Y7sP80kd+wrdd0665pPSaMbE2U7yttSvOaqIc7RbVzs=,tag:ReCXBJ7NKPFVfJ/09ECGRQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBjVVBsV1NNU0R5UGc1M1Rl
+        bElEcFcvSThjZGQrZDczdURWeS9sNE9pSkNFCm56ZU9JZXZvNktkbGN4VWlSOHgy
+        VFRRUzl4eGZGaG9wVjM3dTR2YVRGU3MKLS0tIHZuOUNwZERHbWRDOS9CdkdPZG1k
+        bnVNOEo2NGJmRnk4dFd5VEpaN0xkR0UK8BBwF0wQ+V/pYQQlVh4Xae7KFavL7Ux4
+        Ap0g/G6SocD+3Zb/CpQmC7lh/1AtBVuRGxt1aQtwJfZkuV48i+zMag==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1gt9a67gwv8jt30g4ul0rglfq38h0lreul89640jddz9xl0y9qpjs4tcggj
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-01T09:39:46Z"
+  mac: ENC[AES256_GCM,data:olWMBu/sTNAulwT/FOPG0YqIx+9pHOMRBs3nJG6N1kx31uebHWc8ybKBwSmZ8wpjEYCMdne5SflrvLcpDS1dtFbiewMKCT8vdmxbVAeTCyuO/i+XX/A+TCUQwlIiXsH/iQozDFrlY5LxiMoxE2zR66jb9okmjZlf3O3aqpEi7YI=,iv:QNmtxX6mov5xystID/c7YbyVPymQjV6CHzgdY4XAhww=,tag:aU2+pJdi3k3q0WoyDnXnig==,type:str]
+  mac_only_encrypted: true
+  pgp:
+    - created_at: "2026-12-01T09:39:46Z"
+      enc: |-
+        -----BEGIN PGP MESSAGE-----
+
+        hQIMAwAAAAAAAAAAAQ/9FWG6H6k0f6T5Uk0ybIS9dJY8N6fi6UbO+R4fxOgEHYLA
+        LzCRbUKIvCM4GxP5eD9Qw1vIzDrkHkcWsOD0gQLY1jt+hqeOJ0L9uap6rJyNCT65
+        HodyWKrzQchvSAFmlZx98zri78Lxzi1W7XP6wZW72YUkoPMPAtYPQ9SmGGyF8BA+
+        boHNOHZeuzMVqniV90al/9jCDW2sEWz2y6cjbSwVu2aVbjcKC9B2y8IpBWMdgJ1p
+        anmWH/P5KU40U+cKx3MMQ6x+c6Guo5Ysi3Ev9UmfUKz0WHEABs8jVeqcGEuv0u90
+        CYq1FgrNrgXOgQJ2OI88fAFTUlXt5aemrxaiarcDU+PtVQvfevECbe1nIpZJZCzS
+        ylaHHYxieZ+PWjwuj2UgWH4t4whKY+Qpcou2Td9OegiIgUX6jc10CYocozKl9twA
+        L8H524sYMr6+jX/cO86PVlFPiCHgDXtce/iaNik4L97TiWjOSfe5C5HPdfhrdqDe
+        eDoJeAKYaHvYRutp951bOUGFr1Wc+9oKyvU8XMYFUvjpJBrBrkps/5Wtpa27vx2Y
+        os/zL6PeUJp4ID1gcbgDSzljulYUdzeT2I8+O67XuhR/bUlwUb10p2yVyOwALCFX
+        tPO2TIhkYpTMpC9mi3D66oqGKfHZ2cDigCB/7ziHYtK0I74Ui31trB5NtA1HQ7nS
+        XgHbBFiL3OgS5euxXAxz/3GmoKQbrTM7yp1iiNoV1IwlfKOcCUO6gJglO85q0oEY
+        kJ8wr45f/RTOrK/hSh7KMVLANVeGQxxxHpPXanHjMMm/dbSbk5ZcUwTGRDEQIyc=
+        =WAx+
+        -----END PGP MESSAGE-----
+      fp: CFACE1C58F406FD74713AB0BF1F680022C252805
+  version: 3.13.3

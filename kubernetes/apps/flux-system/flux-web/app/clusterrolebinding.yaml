@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/rbac.authorization.k8s.io/clusterrolebinding_v1.json
+# The Web UI impersonates the logged-in user and their authentik groups (the
+# OIDC `groups` claim). `authentik Admins`, the only group authentik lets log
+# in, gets flux-web-admin: read everything, plus reconcile, suspend, resume and
+# restart workloads. The ClusterRole comes from the chart (web.rbac.createRoles).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flux-web-admins
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-web-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: authentik Admins
