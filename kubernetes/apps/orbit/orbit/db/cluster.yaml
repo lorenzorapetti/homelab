@@ -14,7 +14,7 @@ spec:
   # so it blocks every node drain. Without it a drain restarts the pod on
   # another node, on the same Longhorn volume.
   enablePDB: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie
   bootstrap:
     initdb:
       database: orbit
