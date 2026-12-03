@@ -1,6 +1,8 @@
 .DS_Store
 node_modules
 
+.env
+
 # devenv
 .devenv*
 devenv.local.nix

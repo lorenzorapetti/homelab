@@ -23,6 +23,14 @@
   },
   "customManagers": [
     {
+      "description": "Versions in devenv.nix annotated with `# renovate: datasource=... depName=...` on the line above a `name = \"version\";` binding (the Actual CLI)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^devenv\\.nix$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*[\\w-]+\\s*=\\s*\"(?<currentValue>[^\"]+)\";"
+      ]
+    },
+    {
       "description": "Versions annotated with `# renovate: datasource=... depName=...` on the line above (Talos, Kubernetes, image tags in Helm values)",
       "customType": "regex",
       "managerFilePatterns": ["/^kubernetes\\/.*\\.ya?ml$/", "/^talos\\/.*\\.ya?ml$/"],
