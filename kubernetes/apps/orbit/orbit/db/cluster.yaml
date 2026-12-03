@@ -10,6 +10,10 @@ spec:
   # One instance, like forgejo-db: Longhorn keeps 2 replicas of the volume,
   # and R2 holds the backups (ADR 0002).
   instances: 1
+  # With one instance the primary PDB (minAvailable 1) can never be satisfied,
+  # so it blocks every node drain. Without it a drain restarts the pod on
+  # another node, on the same Longhorn volume.
+  enablePDB: false
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
   bootstrap:
     initdb:
