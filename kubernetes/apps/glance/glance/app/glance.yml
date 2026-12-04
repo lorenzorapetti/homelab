@@ -93,11 +93,16 @@ pages:
                   <tr><td><code>10.0.11.10</code></td><td>Kubernetes API VIP</td><td>Talos <code>Layer2VIPConfig</code></td></tr>
                   <tr><td><code>10.0.12.0/24</code></td><td>Cilium LB pool <code>.1</code>–<code>.254</code></td><td>L2 announcements (ARP), no BGP</td></tr>
                   <tr><td><code>10.0.12.1</code></td><td>Shared Cilium Gateway</td><td>HTTP/HTTPS entry for all apps</td></tr>
+                  <tr><td><code>10.0.20.0/24</code></td><td>Proxmox hosts, second site</td><td>Other location, same <code>10.0.0.0/16</code> behind its own <code>10.0.0.1</code>; it only uses <code>10.0.2x.x</code>. Routed from the tailnet via megaera</td></tr>
+                  <tr><td><code>10.0.20.1</code></td><td><code>megaera</code></td><td>Second site</td></tr>
+                  <tr><td><code>10.0.20.2</code></td><td><code>alecto</code></td><td>Second site</td></tr>
+                  <tr><td><code>10.0.20.3</code></td><td><code>tisiphone</code></td><td>Second site</td></tr>
+                  <tr><td><code>10.0.21.30</code></td><td><code>dns-2</code>: DNS (Technitium), second site</td><td>LXC on <code>megaera</code>, cluster replica of nyx's Technitium. Proxmox hosts and DHCP at that site use it first, <code>10.0.0.1</code> second</td></tr>
                   <tr><td><code>10.244.0.0/16</code></td><td>Pod CIDR</td><td>Cluster-internal only</td></tr>
                   <tr><td><code>10.96.0.0/12</code></td><td>Service CIDR</td><td>Cluster-internal only</td></tr>
                 </tbody>
               </table>
-              <p class="color-subdue margin-top-10">Routed from the tailnet via hecate: <code>10.0.1.30/32</code>, <code>10.0.10.1/32</code>, <code>10.0.11.0/24</code>, <code>10.0.12.0/24</code>.</p>
+              <p class="color-subdue margin-top-10">Routed from the tailnet via megaera: <code>10.0.20.0/24</code>, <code>10.0.21.0/24</code>. Via hecate: <code>10.0.1.30/32</code>, <code>10.0.10.1/32</code>, <code>10.0.11.0/24</code>, <code>10.0.12.0/24</code>.</p>
       - size: small
         widgets:
           - type: html
@@ -106,6 +111,9 @@ pages:
               <ul class="list list-gap-10">
                 <li><span class="color-highlight">hecate</span> <code>10.0.10.1</code><br>Intel N100, 4 cores, 16GB, 1TB SSD<br>Runs talos-1, talos-2</li>
                 <li><span class="color-highlight">persephone</span> <code>10.0.10.2</code><br>Intel N100, 4 cores, 16GB, 1TB SSD<br>Runs talos-3</li>
+                <li><span class="color-highlight">megaera</span> <code>10.0.20.1</code><br>6 cores, second site</li>
+                <li><span class="color-highlight">alecto</span> <code>10.0.20.2</code><br>6 cores, second site</li>
+                <li><span class="color-highlight">tisiphone</span> <code>10.0.20.3</code><br>6 cores, second site</li>
               </ul>
           - type: html
             title: Talos VMs

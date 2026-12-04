@@ -5,7 +5,7 @@ sidebar_label: "DNS: ExternalDNS"
 
 # DNS: ExternalDNS
 
-App names come from [ExternalDNS](https://github.com/kubernetes-sigs/external-dns). It reads the hostnames of every `HTTPRoute` on the shared Gateway and writes an A record for each, pointing at the Gateway address `10.0.12.1`, into **Home DNS**: Technitium on `nyx` (`10.0.1.30`). Nothing goes to Cloudflare. Tailnet devices see the same records through split DNS ([Remote access: DNS](/kubernetes/remote-access-tailscale#dns)). The reasons, and the options that were turned down, are in [ADR 0001](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0001-app-names-only-in-home-dns.md).
+App names come from [ExternalDNS](https://github.com/kubernetes-sigs/external-dns). It reads the hostnames of every `HTTPRoute` on the shared Gateway and writes an A record for each, pointing at the Gateway address `10.0.12.1`, into **Home DNS**: Technitium on `nyx` (`10.0.1.30`). Nothing goes to Cloudflare. `dns-2` at the second site holds a replica ([below](#replica-at-the-second-site)). Tailnet devices see the same records through split DNS ([Remote access: DNS](/kubernetes/remote-access-tailscale#dns)). The reasons, and the options that were turned down, are in [ADR 0001](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0001-app-names-only-in-home-dns.md).
 
 ## As built (2026-11-19)
 
@@ -38,6 +38,26 @@ Settings on `nyx`, not in this repo:
   ```
 
   Technitium only retries the bind when it starts: `systemctl restart technitium-dns-server` after changing this. Check with `dig +tcp lorenzolab.com SOA @10.0.1.30`.
+
+## Replica at the second site
+
+`nyx`'s Technitium is replicated to `dns-2` (`10.0.21.30`, an LXC on `megaera` at the second site) with Technitium's [clustering](https://blog.technitium.com/2025/11/understanding-clustering-and-how-to.html) (v14+):
+
+| | |
+| --- | --- |
+| Cluster domain | `dns.internal` (`.internal` is reserved for private use, so it can't shadow anything under `lorenzolab.com`) |
+| Primary | `dns-1.dns.internal`, Technitium on `nyx`, node IP `100.111.201.33` (tailnet) |
+| Secondary | `dns-2.dns.internal`, node IP `100.93.224.101` (tailnet) |
+| Replicated | Settings, allowed/blocked, apps, users and API tokens; zones only when they are members of `cluster-catalog.dns.internal` (`lorenzolab.com` is). Cache, query logs, stats and DHCP stay per node |
+
+- **Node IPs are tailnet IPs.** Both sites use `10.0.0.0/16`, so neither can reach the other's LAN address.
+- **Traffic between nodes:** HTTPS on the web service's TLS port `53443` (each node's URL is `https://<DNS server domain>:53443/`, from `DnsServerCore/Cluster/` in the Technitium source), and zone transfers and NOTIFY on 53. The Tailscale policy allows `tag:dns` → `tag:dns` on both. `nyx` trusts `tailscale0` in its NixOS firewall, so nothing is opened on the LAN.
+- **ExternalDNS still writes only to `dns-1`.** The cluster manages the zone's NS and SOA records.
+- **Zone Transfer overrides the catalog.** A catalog member zone uses the catalog zone's transfer ACL (only the cluster nodes) unless **Override Zone Transfer** is checked in its Zone Options. Without it, ExternalDNS's AXFR gets `REFUSED` (`bad xfr rcode: 5`). With it, `lorenzolab.com`'s *Zone Transfer* is the ACL `10.0.11.0/24`, `100.111.201.33`, `100.93.224.101` and the TSIG keys `external-dns` and `cluster-catalog.dns.internal`, so both ExternalDNS and `dns-2` can transfer.
+- **Same version on both nodes.** `nyx` gets Technitium from `nixpkgs-unstable` in `~/nix`. When a flake update bumps it, update `dns-2` too (rerun `https://download.technitium.com/dns/install.sh`, which installs the latest release).
+- **Changes only on `dns-1`.** `dns-2` keeps serving with its last config while `nyx` is down. If `nyx` is gone for good, **Promote To Primary** on `dns-2` and point ExternalDNS at it.
+
+Verified 2026-12-04 from a workstation on the tailnet: `lorenzolab.com` had the same SOA serial on `10.0.1.30`, `100.111.201.33`, `10.0.21.30` and `100.93.224.101`, `dns-2` listed both nodes as NS and answered `budget.lorenzolab.com` → `10.0.12.1` (also over TCP), and ExternalDNS went back to "All records are already up to date" once the zone overrode the catalog's Zone Transfer.
 
 ## Tested
 

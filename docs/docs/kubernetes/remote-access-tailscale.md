@@ -26,7 +26,7 @@ The rest of `10.0.0.0/16` (router, DHCP clients) is deliberately not advertised.
 
 ## DNS
 
-Tailnet devices resolve `lorenzolab.com` the same way the LAN does, through **split DNS**: in the admin console under **DNS → Nameservers**, `100.111.201.33` (`nyx`'s tailnet IP, the same Technitium as `10.0.1.30`) is restricted to `lorenzolab.com`. There is no global nameserver override, so other domains use each device's own resolver. App records come from ExternalDNS ([DNS: ExternalDNS](/kubernetes/dns-externaldns)), and Cloudflare has none of them ([ADR 0001](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0001-app-names-only-in-home-dns.md)).
+Tailnet devices resolve `lorenzolab.com` the same way the LAN does, through **split DNS**: in the admin console under **DNS → Nameservers**, `100.111.201.33` (`nyx`'s tailnet IP, the same Technitium as `10.0.1.30`) and `100.93.224.101` (`dns-2`, its replica at the second site) are restricted to `lorenzolab.com`. There is no global nameserver override, so other domains use each device's own resolver. App records come from ExternalDNS ([DNS: ExternalDNS](/kubernetes/dns-externaldns)), and Cloudflare has none of them ([ADR 0001](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0001-app-names-only-in-home-dns.md)).
 
 Split DNS uses `nyx`'s tailnet IP rather than `10.0.1.30`, so names still resolve when hecate is down. Devices need `--accept-dns` (the default) for split DNS, and `--accept-routes` to reach the answers.
 
@@ -52,11 +52,22 @@ sysctl -p /etc/sysctl.d/99-tailscale.conf
 
 # Join (or move from another tailnet). --reset clears flags from an earlier `up`.
 tailscale logout
-tailscale up --reset --auth-key=tskey-auth-XXXX \
+tailscale up --reset --auth-key=tskey-auth-XXXX --accept-dns=false \
   --advertise-routes=10.0.10.1/32,10.0.11.0/24,10.0.12.0/24,10.0.1.30/32
 ```
 
 The tags come from the auth key, so there is no `--advertise-tags`. `tailscale set --advertise-routes=…` replaces the whole list, so always pass all four routes.
+
+### DNS on the Proxmox hosts
+
+Every Proxmox host on the tailnet runs with `--accept-dns=false` (`tailscale set --accept-dns=false` on an existing one). With the default, Tailscale rewrites `/etc/resolv.conf` to MagicDNS (`100.100.100.100`), and the host can't resolve anything while `tailscaled` is down or starting. The resolvers are set in **System → DNS** instead, in this order (Linux waits about 5s for a dead one before trying the next):
+
+| Host | DNS 1 | DNS 2 | DNS 3 |
+| --- | --- | --- | --- |
+| hecate, persephone | `10.0.1.30` (`dns-1` on `nyx`, LAN) | `100.93.224.101` (`dns-2`, by tailnet IP) | `1.1.1.1` |
+| megaera, alecto, tisiphone | `10.0.21.30` (`dns-2`, LAN) | `100.111.201.33` (`dns-1` on `nyx`, by tailnet IP) | `1.1.1.1` |
+
+Each site reaches the other site's DNS by tailnet IP, not LAN address: both sites use `10.0.0.0/16`, so the other site's LAN addresses look local and never reach Tailscale. `tag:hypervisor` → `tag:dns` on 53 is already granted.
 
 ### Warnings from `tailscale up`
 
@@ -69,6 +80,25 @@ The tags come from the auth key, so there is no `--advertise-tags`. `tailscale s
           address 10.0.10.1/16
           ...
   ```
+
+## Second site: megaera
+
+The second site ([network map](/kubernetes/intro#network-map)) has its own subnet router, `megaera` (`10.0.20.1`), set up like hecate: tags `tag:hypervisor` and `tag:exit`, `net.ipv4.ip_forward = 1` in `/etc/sysctl.d/99-tailscale.conf`, `--accept-dns=false`.
+
+```sh
+tailscale set --advertise-routes=10.0.20.0/24,10.0.21.0/24
+```
+
+| Route | What it reaches |
+| --- | --- |
+| `10.0.20.0/24` | The second site's Proxmox hosts: `megaera`, `alecto`, `tisiphone` (UI on `:8006`) |
+| `10.0.21.0/24` | The second site's VMs and containers, including its Technitium on `10.0.21.30` |
+
+Both sites use `10.0.0.0/16` behind a router on `10.0.0.1`, so the routes must never overlap: the second site only uses `10.0.2x.x` and home never does. With `--accept-routes`, a `/24` from Tailscale wins over the local `/16`, so tailnet devices reach both sites. Machines without Tailscale (Proxmox hosts, VMs, Talos) can't reach the other site's LAN addresses.
+
+Neither the subnet routers nor the DNS container accept routes: they would send traffic for their own LAN through Tailscale.
+
+The second site's Technitium, `dns-2`, is an LXC on `megaera` (tailnet IP `100.93.224.101`) with `/dev/net/tun` passed through (**Resources → Add → Device Passthrough**), on the tailnet as `tag:dns` with `--accept-dns=false`. Its own resolvers are `1.1.1.1` and `9.9.9.9` (container **DNS** tab), so it never depends on itself or the router. It is a cluster secondary of `nyx`'s Technitium ([DNS: ExternalDNS](/kubernetes/dns-externaldns#replica-at-the-second-site)).
 
 ## Clients
 
