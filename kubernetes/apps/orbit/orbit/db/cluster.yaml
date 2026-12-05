@@ -14,7 +14,7 @@ spec:
   # so it blocks every node drain. Without it a drain restarts the pod on
   # another node, on the same Longhorn volume.
   enablePDB: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie
   # Orbit refuses to start unless the database uses the builtin locale provider
   # with C.UTF-8 (docs/self-hosting-postgres.md upstream). The restored database
   # keeps the locale it was created with; a fresh initdb needs encoding UTF8,
