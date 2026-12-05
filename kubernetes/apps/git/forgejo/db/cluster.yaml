@@ -17,10 +17,21 @@ spec:
   # The operator's own default, pinned. `minimal`: the backup tools run in the
   # plugin's sidecar, not in this image.
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  # Restored from R2 (docs/kubernetes/backups-postgres.md#replacing-a-lost-database):
+  # reads the old cluster's folder, archives to a new one. CNPG ignores bootstrap
+  # on an existing Cluster; if this one is lost, point serverName at forgejo-db-prod-1.
   bootstrap:
-    initdb:
+    recovery:
+      source: forgejo-db-r2
       database: forgejo
       owner: forgejo
+  externalClusters:
+    - name: forgejo-db-r2
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: forgejo-r2
+          serverName: forgejo-db
   storage:
     storageClass: longhorn
     size: 5Gi
@@ -37,3 +48,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: forgejo-r2
+        serverName: forgejo-db-prod-1     # archive: a new folder (the old one is read above)

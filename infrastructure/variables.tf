@@ -48,7 +48,7 @@ variable "nodes" {
   description = "Talos VMs, keyed by hostname"
   type = map(object({
     proxmox_node     = string # key of proxmox_hosts; changing it live-migrates the VM
-    ip               = string # CIDR, e.g. 10.0.11.1/16
+    ip               = string # CIDR, e.g. 10.0.21.1/16
     cores            = number
     memory_mb        = number
     system_disk_gb   = number

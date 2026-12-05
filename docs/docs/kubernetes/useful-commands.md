@@ -7,14 +7,14 @@ sidebar_label: Useful commands
 
 A cheat sheet for debugging the cluster, top-down: the Talos nodes, Kubernetes, Flux, then the components that run on top. Run everything from the repo root inside `devenv shell`: it provides every CLI here and sets `TALOSCONFIG` and `KUBECONFIG` to the repo's files.
 
-Addresses come from the [network map](/kubernetes/intro#network-map): `talos-1`…`talos-3` are `10.0.11.1`–`10.0.11.3`.
+Addresses come from the [network map](/kubernetes/intro#network-map): `talos-1`…`talos-3` are `10.0.21.1`–`10.0.21.3`.
 
 ## Where to start
 
 When something is broken and you don't know where:
 
 ```sh
-talosctl -n 10.0.11.1 health                    # nodes, etcd, kubelet, API server
+talosctl -n 10.0.21.1 health                    # nodes, etcd, kubelet, API server
 kubectl get nodes -o wide                       # all Ready?
 flux get all -A --status-selector ready=false   # anything Flux can't reconcile
 kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
@@ -30,32 +30,32 @@ The talosconfig context lists all three nodes as `nodes`, so a `talosctl` comman
 ### Health and overview
 
 ```sh
-talosctl -n 10.0.11.1 health          # cluster-wide checks, run from one node
-talosctl -n 10.0.11.1 dashboard       # TUI: CPU, memory, processes, logs (arrows switch node)
+talosctl -n 10.0.21.1 health          # cluster-wide checks, run from one node
+talosctl -n 10.0.21.1 dashboard       # TUI: CPU, memory, processes, logs (arrows switch node)
 talosctl version                      # client and per-node Talos versions
 talosctl get members                  # nodes as Talos discovery sees them
 talosctl services                     # apid, containerd, cri, etcd, kubelet, … and their state
-talosctl -n 10.0.11.1 service kubelet # one service's state and recent events
+talosctl -n 10.0.21.1 service kubelet # one service's state and recent events
 ```
 
 ### Logs
 
 ```sh
-talosctl -n 10.0.11.1 dmesg -f                  # kernel log, follow
-talosctl -n 10.0.11.1 logs kubelet -f           # a Talos service's log
-talosctl -n 10.0.11.1 logs etcd --tail 100
-talosctl -n 10.0.11.1 containers --namespace cri               # pod containers
-talosctl -n 10.0.11.1 logs --namespace cri <container-id>      # a pod container's log, even if the API server is down
-talosctl -n 10.0.11.1 events                    # Talos machine events (boot, config, upgrades)
+talosctl -n 10.0.21.1 dmesg -f                  # kernel log, follow
+talosctl -n 10.0.21.1 logs kubelet -f           # a Talos service's log
+talosctl -n 10.0.21.1 logs etcd --tail 100
+talosctl -n 10.0.21.1 containers --namespace cri               # pod containers
+talosctl -n 10.0.21.1 logs --namespace cri <container-id>      # a pod container's log, even if the API server is down
+talosctl -n 10.0.21.1 events                    # Talos machine events (boot, config, upgrades)
 ```
 
 ### etcd
 
 ```sh
-talosctl -n 10.0.11.1 etcd members      # three members expected
+talosctl -n 10.0.21.1 etcd members      # three members expected
 talosctl etcd status                    # leader, DB size, raft index per node
 talosctl etcd alarm list                # NOSPACE / CORRUPT alarms
-talosctl -n 10.0.11.1 etcd snapshot etcd.snapshot   # backup before anything risky
+talosctl -n 10.0.21.1 etcd snapshot etcd.snapshot   # backup before anything risky
 ```
 
 ### Resources (the Talos "API objects")
@@ -63,9 +63,9 @@ talosctl -n 10.0.11.1 etcd snapshot etcd.snapshot   # backup before anything ris
 `talosctl get <type>` reads the node's state the way `kubectl get` reads the cluster's. `talosctl get rd` lists every type.
 
 ```sh
-talosctl -n 10.0.11.1 get machineconfig -o yaml   # the applied config (contains secrets)
+talosctl -n 10.0.21.1 get machineconfig -o yaml   # the applied config (contains secrets)
 talosctl get extensions                           # qemu-guest-agent, iscsi-tools, util-linux-tools
-talosctl get addresses                            # IPs on each link, including the VIP 10.0.11.10
+talosctl get addresses                            # IPs on each link, including the VIP 10.0.21.10
 talosctl get links
 talosctl get routes
 talosctl get resolvers                            # DNS servers in use
@@ -80,14 +80,14 @@ talosctl get staticpods                           # kube-apiserver, controller-m
 There is no shell on Talos. These replace the usual `ps`, `cat`, `ls`, `ss` and `tcpdump`:
 
 ```sh
-talosctl -n 10.0.11.1 processes -s cpu     # sorted by CPU (default: memory)
-talosctl -n 10.0.11.1 memory
-talosctl -n 10.0.11.1 stats --namespace cri # per-container CPU and memory for pods
-talosctl -n 10.0.11.1 ls /var/log
-talosctl -n 10.0.11.1 read /proc/meminfo
-talosctl -n 10.0.11.1 netstat -tlp          # listening TCP sockets (-n is --nodes here, not numeric)
-talosctl -n 10.0.11.1 pcap -i eth0 -o out.pcap   # open with wireshark
-talosctl -n 10.0.11.1 time                  # NTP sync
+talosctl -n 10.0.21.1 processes -s cpu     # sorted by CPU (default: memory)
+talosctl -n 10.0.21.1 memory
+talosctl -n 10.0.21.1 stats --namespace cri # per-container CPU and memory for pods
+talosctl -n 10.0.21.1 ls /var/log
+talosctl -n 10.0.21.1 read /proc/meminfo
+talosctl -n 10.0.21.1 netstat -tlp          # listening TCP sockets (-n is --nodes here, not numeric)
+talosctl -n 10.0.21.1 pcap -i eth0 -o out.pcap   # open with wireshark
+talosctl -n 10.0.21.1 time                  # NTP sync
 ```
 
 ### Config and lifecycle
@@ -99,7 +99,7 @@ just talos::diff                        # what topf apply would change
 just talos::apply                       # diff, confirm, apply
 talosctl -n <ip> reboot
 talosctl -n <ip> rollback               # back to the previous Talos version after a bad upgrade
-talosctl -n 10.0.11.1 support           # support bundle (zip of logs and resources) for bug reports
+talosctl -n 10.0.21.1 support           # support bundle (zip of logs and resources) for bug reports
 ```
 
 ## Kubernetes
@@ -286,8 +286,8 @@ cilium config view
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status --verbose
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg service list
 kubectl get ciliumloadbalancerippools,ciliuml2announcementpolicies
-kubectl get svc -A --field-selector spec.type=LoadBalancer        # EXTERNAL-IP from 10.0.12.0/24
-kubectl -n kube-system get gateway main                           # PROGRAMMED True, 10.0.12.1
+kubectl get svc -A --field-selector spec.type=LoadBalancer        # EXTERNAL-IP from 10.0.22.0/24
+kubectl -n kube-system get gateway main                           # PROGRAMMED True, 10.0.22.1
 kubectl get httproute -A
 kubectl describe httproute -n <ns> <name>                         # Accepted / ResolvedRefs conditions
 ```

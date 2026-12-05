@@ -2,7 +2,7 @@
 # topf: https://github.com/postfinance/topf/blob/main/docs/configuration.md
 # Docs: docs/docs/kubernetes/getting-started/install-talos.md
 clusterName: homelab
-clusterEndpoint: https://10.0.11.10:6443   # the API VIP (control-plane/00-cluster.yaml)
+clusterEndpoint: https://10.0.21.10:6443   # the API VIP (control-plane/00-cluster.yaml)
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 kubernetesVersion: 1.37.3
 # renovate: datasource=github-releases depName=siderolabs/talos
@@ -15,17 +15,17 @@ secretsPath: secrets.sops.yaml             # SOPS-encrypted (rule 2 in .sops.yam
 # all/30-zone.yaml.tpl turns it into the node's topology.kubernetes.io/zone label.
 nodes:
   - host: talos-1
-    ip: 10.0.11.1
+    ip: 10.0.21.1
     role: control-plane
     data:
-      proxmoxHost: hecate
+      proxmoxHost: megaera
   - host: talos-2
-    ip: 10.0.11.2
+    ip: 10.0.21.2
     role: control-plane
     data:
-      proxmoxHost: hecate
+      proxmoxHost: alecto
   - host: talos-3
-    ip: 10.0.11.3
+    ip: 10.0.21.3
     role: control-plane
     data:
-      proxmoxHost: persephone
+      proxmoxHost: tisiphone

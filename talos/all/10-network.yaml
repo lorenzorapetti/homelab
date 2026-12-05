@@ -7,4 +7,4 @@ serviceSubnets: ["10.96.0.0/12"]
 apiVersion: v1alpha1
 kind: ResolverConfig
 nameservers:
-  - address: 10.0.1.30   # LAN DNS server (see the network map); no public fallback
+  - address: 10.0.21.30  # dns-2, the second site's DNS server (see the network map); no public fallback

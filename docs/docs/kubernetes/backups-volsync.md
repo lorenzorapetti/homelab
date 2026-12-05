@@ -20,9 +20,11 @@ sidebar_label: "Backups: volumes"
 
 The volumes today:
 
-| PVC | Namespace | Backups on R2 |
-| --- | --- | --- |
-| `forgejo` | `git` | `s3://<bucket>/forgejo/volsync` |
+| PVC | Namespace | Files owned by | Backups on R2 |
+| --- | --- | --- | --- |
+| `forgejo` | `git` | uid/gid `1000` (the default) | `s3://<bucket>/forgejo/volsync` |
+| `orbit` | `orbit` | uid/gid `65532` | `s3://<bucket>/orbit/volsync` |
+| `actual` | `actual` | uid/gid `1001` (the image's `actual` user) | `s3://<bucket>/actual/volsync` |
 
 ## Backing up a new app's PVC
 
@@ -103,6 +105,8 @@ spec:
 ```
 
 Wait for `.status.latestMoverStatus.result` to be `Successful`, delete the `ReplicationDestination`, and `flux resume hr forgejo -n git`, which scales it back to one replica.
+
+Orbit and Actual are plain manifests, not HelmReleases: suspend and resume their Kustomization instead (`flux suspend ks orbit -n orbit`), and set the `moverSecurityContext` to their uid/gid from [the table](#as-built).
 
 The repository can also be opened from any machine with restic, using the four values in Secret `forgejo-volsync`.
 

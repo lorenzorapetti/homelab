@@ -35,9 +35,9 @@ Everything on the cluster is down from the freeze ([phase 3](#phase-3-freeze-the
 | D1 | Address plan at the second site | **Confirmed.** Talos VMs `10.0.21.1`-`.3`, API VIP `10.0.21.10`, LB pool `10.0.22.1`-`.254`, Gateway `10.0.22.1`. Mirrors home (`10.0.11` VMs, `10.0.12` LB) inside the `10.0.2x.x` space the second site owns. `10.0.21.0/24` is already routed via `megaera`; `10.0.21.1`-`.19` are reserved for the cluster (`dns-2` is `.30`) |
 | D2 | Node names | **Confirmed.** Keep `talos-1`, `talos-2`, `talos-3` (one per Furies host). Dashboards, docs and runbooks keep working; staging gets new names when it is rebuilt |
 | D3 | Where the old cluster's Terraform state and Talos secrets go | **Open: the repo will hold both clusters, layout not decided yet** (options in the [appendix](#appendix-repository-layouts-for-two-clusters)). Until then, the interim below keeps the old cluster recoverable without choosing a layout: the restructure moves `archive/underworld/` to wherever staging ends up. If the layout is decided first, do the restructure before this migration and skip the interim. Interim: tag the last commit before the migration `underworld-final`, and `git mv` the two encrypted files to `archive/underworld/` (they are the only way to manage the old VMs and Talos nodes until the staging restructure). Top-level `infrastructure/` and `talos/` then describe the new cluster, with a fresh state and a fresh secrets bundle |
-| D4 | DNS for the new cluster | **Confirmed: no promotion.** The Talos nodes resolve through `dns-2` (`10.0.21.30`), and `nyx` stays primary. ExternalDNS also points at `dns-2`, since the new cluster can't reach `nyx` (both sites use `10.0.0.0/16`, and Talos isn't on the tailnet). Lookups through a secondary always work. **ExternalDNS's writes depend on `dns-2` passing them on to `nyx`, which is unverified**: it sends dynamic updates and reads the zone by AXFR, and a secondary only applies an update if it forwards it to the primary. [Phase 1.3](#13-test-externaldns-through-dns-2) tests this; if it fails, the fallback is promoting `dns-2` ([phase 4](#phase-4-dns-fallback-only)) |
-| D5 | Postgres archive folders | **Confirmed.** Each restored database reads `<db>` and archives to `<db>-2` (the procedure in [Backups: Postgres](../docs/kubernetes/backups-postgres.md#replacing-a-lost-database)) |
-| D6 | VM sizing | **Confirmed.** One VM per host, 4 cores and 12 GB each (the hosts have 6 cores and 16 GB), 50 + 200 GB disks. That leaves about 4 GB per host for Proxmox and `dns-2` on `megaera` |
+| D4 | DNS for the new cluster | **Confirmed: no promotion.** The Talos nodes resolve through `dns-2` (`10.0.21.30`), and `nyx` stays primary. ExternalDNS also points at `dns-2`, since the new cluster can't reach `nyx` (both sites use `10.0.0.0/16`, and Talos isn't on the tailnet). Lookups through a secondary always work, and **`dns-2` forwards ExternalDNS's updates to `nyx`: verified 2026-12-05 in [phase 1.3](#13-test-externaldns-through-dns-2)**, so [phase 4](#phase-4-dns-fallback-only) is skipped |
+| D5 | Postgres archive folders | **Confirmed.** Each restored database reads `<db>` and archives to `<db>-prod-1` (the procedure in [Backups: Postgres](../docs/kubernetes/backups-postgres.md#replacing-a-lost-database)) |
+| D6 | VM sizing | **Confirmed.** One VM per host, 4 cores and 12 GB each (the hosts have 6 cores and 16 GB), 50 + 256 GB disks. That leaves about 4 GB per host for Proxmox and `dns-2` on `megaera` |
 
 Changing D1 means changing every address below.
 
@@ -122,7 +122,7 @@ On `dns-1` (`nyx`), `lorenzolab.com` → **Zone Options**:
 
 - If `dns-2` forwards updates to `nyx`, they arrive from `dns-2`'s tailnet IP: add `100.93.224.101` to the *Dynamic Updates* ACL too (it is already in *Zone Transfer*).
 
-Check in `dns-2`'s UI that the zone options replicated (they travel with the catalog zone).
+Check in `dns-2`'s UI that the zone options replicated (they travel with the catalog zone). **Except Dynamic Updates:** on the secondary it is `dns-2`'s own setting, *Deny* by default. Set it to *Use Specified ACL* with `10.0.21.0/24` (done 2026-12-05).
 
 ### 1.3 Test ExternalDNS through dns-2
 
@@ -154,6 +154,8 @@ EOF
 ```
 
 (`dig` and `nsupdate` are in Debian's `bind9-dnsutils`; or run the same from a throwaway pod on the new cluster right after bootstrap.)
+
+**Result (2026-12-05): both work** (run from a temporary `10.0.21.19/32` on `megaera`'s `vmbr0` with `dig -b` / nsupdate `local`, since the hosts' own `10.0.20.x` isn't in the ACL). 53 records by AXFR; the update reached `nyx` at once and replicated back within 10 s; the delete too.
 
 - **Both work**: keep D4, nothing else to do. Record in `dns-externaldns.md` that updates through `dns-2` are forwarded.
 - **AXFR works, the update is `REFUSED` or `NOTIMP`**: `dns-2` doesn't forward. Check `dns-2`'s Technitium for a per-zone setting that allows dynamic updates on the secondary zone, and test again. If there is none, use the fallback in [phase 4](#phase-4-dns-fallback-only).
@@ -190,9 +192,9 @@ First: `git tag underworld-final && git push origin underworld-final`.
   gateway = "10.0.0.1"                  # the second site's router
 
   nodes = {
-    "talos-1" = { proxmox_node = "megaera",   ip = "10.0.21.1/16", cores = 4, memory_mb = 12288, system_disk_gb = 50, longhorn_disk_gb = 200 }
-    "talos-2" = { proxmox_node = "alecto",    ip = "10.0.21.2/16", cores = 4, memory_mb = 12288, system_disk_gb = 50, longhorn_disk_gb = 200 }
-    "talos-3" = { proxmox_node = "tisiphone", ip = "10.0.21.3/16", cores = 4, memory_mb = 12288, system_disk_gb = 50, longhorn_disk_gb = 200 }
+    "talos-1" = { proxmox_node = "megaera",   ip = "10.0.21.1/16", cores = 4, memory_mb = 12288, system_disk_gb = 50, longhorn_disk_gb = 256 }
+    "talos-2" = { proxmox_node = "alecto",    ip = "10.0.21.2/16", cores = 4, memory_mb = 12288, system_disk_gb = 50, longhorn_disk_gb = 256 }
+    "talos-3" = { proxmox_node = "tisiphone", ip = "10.0.21.3/16", cores = 4, memory_mb = 12288, system_disk_gb = 50, longhorn_disk_gb = 256 }
   }
   ```
 
@@ -218,8 +220,9 @@ First: `git tag underworld-final && git push origin underworld-final`.
 | `kubernetes/apps/kube-system/gateway/ks.yaml` | Comment: `10.0.22.1` |
 | `kubernetes/apps/network/external-dns/app/helmrelease.yaml` | `--rfc2136-host=10.0.21.30`; comment `10.0.22.1`. Keep `txtOwnerId: home`, so the new ExternalDNS adopts and updates the existing records instead of refusing to touch them |
 | `kubernetes/apps/observability/kube-prometheus-stack/app/helmrelease.yaml` | `controlPlaneNodes` `[10.0.21.1, 10.0.21.2, 10.0.21.3]` |
-| The four CNPG `cluster.yaml` files | Restore from R2, archive to `-2` ([2.4](#24-postgres-restore-from-r2)) |
+| The four CNPG `cluster.yaml` files | Restore from R2, archive to `-prod-1` ([2.4](#24-postgres-restore-from-r2)) |
 | `kubernetes/apps/git/forgejo/ks.yaml`, `kubernetes/apps/orbit/orbit/ks.yaml`, `kubernetes/apps/actual/actual/ks.yaml` | `suspend: true` on the **app** Kustomizations (`forgejo`, `orbit`, `actual`; not the `-db` ones) ([2.5](#25-volumes-hold-the-apps-until-restored)) |
+| `kubernetes/apps/auth/authentik/ks.yaml`, `kubernetes/apps/observability/kube-prometheus-stack/ks.yaml` | `suspend: true` on the `authentik` and `kube-prometheus-stack` (Grafana) Kustomizations, so the databases are compared before anything writes to them ([5.4](#54-check-the-data)) |
 
 ### 2.4 Postgres: restore from R2
 
@@ -243,23 +246,23 @@ Each `cluster.yaml` replaces `bootstrap.initdb` with `bootstrap.recovery`, adds 
       isWALArchiver: true
       parameters:
         barmanObjectName: authentik-r2
-        serverName: authentik-db-2           # write: a new folder
+        serverName: authentik-db-prod-1      # write: a new folder
 ```
 
 | Cluster | Namespace | `barmanObjectName` | database / owner | read `serverName` | archive `serverName` |
 | --- | --- | --- | --- | --- | --- |
-| `authentik-db` | `auth` | `authentik-r2` | `authentik` | `authentik-db` | `authentik-db-2` |
-| `observability-db` | `observability` | `observability-r2` | `grafana` | `observability-db` | `observability-db-2` |
-| `forgejo-db` | `git` | `forgejo-r2` | `forgejo` | `forgejo-db` | `forgejo-db-2` |
-| `orbit-db` | `orbit` | `orbit-r2` | `orbit` | `orbit-db` | `orbit-db-2` |
+| `authentik-db` | `auth` | `authentik-r2` | `authentik` | `authentik-db` | `authentik-db-prod-1` |
+| `observability-db` | `observability` | `observability-r2` | `grafana` | `observability-db` | `observability-db-prod-1` |
+| `forgejo-db` | `git` | `forgejo-r2` | `forgejo` | `forgejo-db` | `forgejo-db-prod-1` |
+| `orbit-db` | `orbit` | `orbit-r2` | `orbit` | `orbit-db` | `orbit-db-prod-1` |
 
 Notes:
 
 - `orbit-db`'s `initdb` locale settings (`builtin`, `C.UTF-8`) go away with `initdb`: the restored database keeps the locale it was created with.
 - Keep the `imageName` (`18.7-minimal-trixie`): the restore must run the same Postgres major as the backup.
 - No `recoveryTarget`: replay to the end of the archived WAL, which [phase 3](#phase-3-freeze-the-old-cluster) makes the last write.
-- `ScheduledBackup`s have `immediate: true`, so each restored Cluster takes its first base backup into `<db>-2` right away. Until then, the new folder has WAL but no base backup.
-- `bootstrap.recovery` stays in Git afterwards: CNPG ignores `bootstrap` on an existing Cluster, and if the Cluster is lost again it restores instead of starting empty (pointed at `-2`, archiving to `-3`).
+- `ScheduledBackup`s have `immediate: true`, so each restored Cluster takes its first base backup into `<db>-prod-1` right away. Until then, the new folder has WAL but no base backup.
+- `bootstrap.recovery` stays in Git afterwards: CNPG ignores `bootstrap` on an existing Cluster, and if the Cluster is lost again it restores instead of starting empty (pointed at `-prod-1`, archiving to `-prod-2`).
 
 ### 2.5 Volumes: hold the apps until restored
 
@@ -270,12 +273,14 @@ The apps with VolSync PVCs (`forgejo`, `orbit`, `actual`) **must not start on an
 
 So their app Kustomizations start suspended (`spec.suspend: true`). The namespace-level Kustomization still creates the namespace and its `cluster-secrets`, `r2-backup` and `volsync-restic` Secrets, which the restore in [phase 6](#phase-6-restore-the-volumes) uses. Their `-db` Kustomizations are not suspended, so the databases restore in the meantime.
 
+`authentik` and `kube-prometheus-stack` (which runs Grafana) start suspended too, for a different reason: both write to their database as soon as they start (authentik's worker records events and tasks, Grafana its locks and alert state), and the row counts in [5.4](#54-check-the-data) must be taken before that. Everything that depends on `authentik` (`longhorn-ui`, `flux-web`, `glance`) waits with them. None of it holds data.
+
 ### 2.6 Docs and inventory (same change, per CLAUDE.md)
 
 - `kubernetes/apps/glance/glance/app/glance.yml` (Network page) and `docs/docs/kubernetes/intro.md` (network map, hardware): new rows `10.0.21.1`-`.3` (`talos-1`…`talos-3`), `10.0.21.10` (API VIP), `10.0.22.0/24` (LB pool), `10.0.22.1` (Gateway); Furies as the production site; underworld rows marked "old cluster, powered off, future staging"; the cluster now resolves through `dns-2`, and ExternalDNS writes through it (or `dns-2` is primary, if phase 4 ran); megaera's routes including `10.0.22.0/24`; the Talos VMs widget.
 - `GLOSSARY.md`: **API VIP** `10.0.21.10`, **Gateway address** `10.0.22.1`, **Home DNS** (the second site's cluster uses `dns-2`; change the primary only if phase 4 ran), **Subnet router** (`megaera` for the cluster).
 - `docs/docs/kubernetes/getting-started/deploying-the-infrastructure.md` (nodes, provider endpoint), `install-talos.md` (VIP), `remote-access-tailscale.md` (routes, phone grant), `dns-externaldns.md` (rfc2136 host, ACLs, primary), `observability/control-plane-metrics.md` (node IPs).
-- `docs/docs/kubernetes/backups-postgres.md`: the R2 paths table (`-2` folders) and a Results row; `backups-volsync.md`: the volumes table (it lists only `forgejo`; `orbit` and `actual` are missing) and a restore Results row.
+- `docs/docs/kubernetes/backups-postgres.md`: the R2 paths table (`-prod-1` folders) and a Results row; `backups-volsync.md`: the volumes table (it lists only `forgejo`; `orbit` and `actual` are missing) and a restore Results row.
 
 ### 2.7 Validate
 
@@ -434,7 +439,7 @@ dig +short budget.lorenzolab.com @10.0.21.30           # still 10.0.12.1 until t
 
 ## Phase 5: push and build
 
-1. Commit the phase 2 changes to `main` and push.
+1. Commit the phase 2 changes to `main` and push. `git add -A`: the new `infrastructure/secrets.sops.yaml` is untracked.
 2. Build:
 
    ```sh
@@ -450,13 +455,29 @@ dig +short budget.lorenzolab.com @10.0.21.30           # still 10.0.12.1 until t
 
    ```sh
    kubectl get nodes -o wide                 # T3: three Ready nodes, zones megaera/alecto/tisiphone
-   flux get kustomizations -A --watch        # all Ready except forgejo, orbit, actual (Suspended)
+   flux get kustomizations -A --watch        # all Ready except authentik, kube-prometheus-stack, forgejo, orbit, actual (Suspended)
+                                             # and longhorn-ui, flux-web, glance (waiting on authentik)
    kubectl get cluster -A -w                 # the four CNPG Clusters: "Cluster in healthy state"
    ```
 
    Note **T4** (everything Ready) and the time each database took to recover (`kubectl get cluster -A` age vs. `.status.conditions`).
 
 If a database recovery fails, the operator log and the `*-full-recovery` job's log say why: `kubectl -n cnpg-system logs deploy/cloudnative-pg`, `kubectl -n auth logs job/authentik-db-1-full-recovery`.
+
+### 5.4 Check the data
+
+No app has touched the databases yet: `authentik` and `kube-prometheus-stack` are suspended ([2.5](#25-volumes-hold-the-apps-until-restored)), and so are Forgejo and Orbit. With the **new** kubeconfig, and `DBS`, `primary`, `psqlx` and `COUNTS` from phase 3:
+
+```sh
+for c in $DBS; do
+  ns=${c%/*} name=${c#*/}
+  db=$(kubectl get cluster "$name" -n "$ns" -o jsonpath='{.spec.bootstrap.recovery.database}')
+  psqlx "$ns" "$name" -d "$db" -At -F ' ' -c "$COUNTS" > ~/migration/after/"$name".counts
+  diff ~/migration/baseline/"$name".counts ~/migration/after/"$name".counts && echo "$name identical"
+done
+```
+
+Expected: identical. Any difference is a lost write (RPO > 0) and needs explaining before going on.
 
 ## Phase 6: restore the volumes
 
@@ -512,7 +533,7 @@ Then clean up and release the apps:
 kubectl delete replicationdestination -A --all
 ```
 
-Commit "unsuspend forgejo, orbit, actual" (drop the three `suspend: true`), push, `just bootstrap::reconcile`. Flux adopts the PVC and the `<app>-volsync` Secret (same names and values), starts the apps, and creates the ReplicationSources, whose first sync now backs up the restored data. Note **T5**.
+Commit "unsuspend authentik, kube-prometheus-stack, forgejo, orbit, actual" (drop the five `suspend: true`), push, `just bootstrap::reconcile`. Flux adopts the PVC and the `<app>-volsync` Secret (same names and values), starts the apps, and creates the ReplicationSources, whose first sync now backs up the restored data. Note **T5**.
 
 ## Phase 7: verify
 
@@ -520,16 +541,7 @@ With the **new** kubeconfig.
 
 ### 7.1 Data
 
-```sh
-for c in $DBS; do
-  ns=${c%/*} name=${c#*/}
-  db=$(kubectl get cluster "$name" -n "$ns" -o jsonpath='{.spec.bootstrap.recovery.database}')
-  psqlx "$ns" "$name" -d "$db" -At -F ' ' -c "$COUNTS" > ~/migration/after/"$name".counts
-  diff ~/migration/baseline/"$name".counts ~/migration/after/"$name".counts && echo "$name identical"
-done
-```
-
-Run this before the apps have been used (authentik writes events and sessions as soon as anyone logs in). Expected: identical. Any difference is a lost write (RPO > 0) and needs explaining.
+Done in [5.4](#54-check-the-data), before any app started.
 
 ### 7.2 Platform
 
@@ -560,7 +572,7 @@ kubectl get backups.postgresql.cnpg.io -A      # one "immediate" backup per Clus
 kubectl get replicationsource -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,LAST:.status.lastSyncTime,RESULT:.status.latestMoverStatus.result
 ```
 
-In R2, the `<db>-2/` folders now hold WAL and a base backup. Run the [restore test](../docs/kubernetes/backups-postgres.md#restore-test) against `authentik-db` with `serverName: authentik-db-2`: the new archive is only trusted once restored from.
+In R2, the `<db>-prod-1/` folders now hold WAL and a base backup. Run the [restore test](../docs/kubernetes/backups-postgres.md#restore-test) against `authentik-db` with `serverName: authentik-db-prod-1`: the new archive is only trusted once restored from.
 
 Note **T6**. RTO = T6 - T1.
 
@@ -568,7 +580,7 @@ Note **T6**. RTO = T6 - T1.
 
 Possible until the new cluster has taken writes that matter (in practice: until the end of phase 7).
 
-1. `just tf::destroy` the new VMs (or power them off). Their `-2` R2 folders don't interfere with anything.
+1. `just tf::destroy` the new VMs (or power them off). Their `-prod-1` R2 folders don't interfere with anything.
 2. Revert the migration commits on `main` (the `underworld-final` tag is the reference), and `git mv` the archived Terraform state and Talos secrets back.
 3. Technitium: only if phase 4 ran, promote `nyx` back to primary.
 4. Power on the underworld VMs (`qm set <vmid> --onboot 1`, start). Scale `flux-operator` back to 1: it restores the controllers, Flux re-applies `main` (r2-backup Secrets, ScheduledBackups, ReplicationSources, replica counts). Remove the hibernation annotation from the four Clusters (`kubectl annotate cluster … cnpg.io/hibernation-`); Flux doesn't own it.
@@ -580,7 +592,7 @@ Possible until the new cluster has taken writes that matter (in practice: until 
 - **ADR**: production moved to the second site, and why (more hosts, three failure domains), and how DNS works for it (resolving and updates through `dns-2`).
 - **Revisit single-host assumptions** now that each node has its own host: `instances: 1` and `enablePDB: false` on the CNPG Clusters (comments say "while all VMs share one host"), Longhorn `defaultReplicaCount: 2`, and the hardware-redundancy text in `deploying-the-infrastructure.md`.
 - **Tailscale**: hecate's routes `10.0.11.0/24` and `10.0.12.0/24` now only reach a powered-off cluster; leave them for staging or drop them. Consider a second subnet router at the second site for failover.
-- **R2**: the old `<db>/` folders stay until the `-2` recovery windows cover 30 days, then delete them by hand.
+- **R2**: the old `<db>/` folders stay until the `-prod-1` recovery windows cover 30 days, then delete them by hand.
 - **Staging**: decide the two-cluster layout (D3), restructure the repo, and bring the underworld cluster back on `*.staging.lorenzolab.com` from `archive/underworld/`. It must get its own R2 paths (or bucket), its own ExternalDNS `txtOwnerId`, and must never sync production's `kubernetes/apps` as is.
 
 

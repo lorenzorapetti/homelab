@@ -44,7 +44,7 @@ A config rendered with this patch passes `talosctl validate --mode metal --stric
 Inside `devenv shell`, with the YubiKey plugged in:
 
 ```bash
-talosctl etcd members -n 10.0.11.1          # three members before starting
+talosctl etcd members -n 10.0.21.1          # three members before starting
 just talos::diff --nodes-filter '^talos-1$' # only the three extraArgs should change
 just talos::apply --nodes-filter '^talos-1$'
 ```
@@ -52,9 +52,9 @@ just talos::apply --nodes-filter '^talos-1$'
 `topf apply` asks before applying, applies in `auto` mode, and waits for the node to stay Ready for 30 seconds afterwards. The controller-manager and scheduler static pods restart with the new flag on their own. **etcd does not**: the apply updates the etcd spec (`talosctl get etcdspec`) without rebooting, and the running etcd keeps its old flags until it restarts. `talosctl service etcd restart` is refused ("doesn't support restart operation via API"), so reboot the node you just patched:
 
 ```bash
-talosctl -n 10.0.11.1 reboot --wait
+talosctl -n 10.0.21.1 reboot --wait
 kubectl wait --for=condition=Ready node/talos-1 --timeout=5m
-curl -s http://10.0.11.1:2381/health        # {"health":"true","reason":""}
+curl -s http://10.0.21.1:2381/health        # {"health":"true","reason":""}
 ```
 
 On 2026-11-21 the rollout went this way: apply on all three nodes, then one reboot per node. Each node was back within a few minutes, etcd kept three members throughout, and rebooting the leader (`talos-3`) moved leadership to `talos-1` once.
@@ -63,11 +63,11 @@ After each node, before moving on:
 
 ```bash
 kubectl get nodes                           # all Ready
-talosctl -n 10.0.11.1 etcd status           # all three members, one leader, no errors
-talosctl -n 10.0.11.1 service etcd          # Running, healthy
+talosctl -n 10.0.21.1 etcd status           # all three members, one leader, no errors
+talosctl -n 10.0.21.1 service etcd          # Running, healthy
 ```
 
-Then repeat for `talos-2` (`10.0.11.2`) and `talos-3` (`10.0.11.3`). Applying node by node keeps two etcd members up at all times, so quorum holds even if a node restarts etcd or reboots. Finish with `just talos::diff`, which should show no changes.
+Then repeat for `talos-2` (`10.0.21.2`) and `talos-3` (`10.0.21.3`). Applying node by node keeps two etcd members up at all times, so quorum holds even if a node restarts etcd or reboots. Finish with `just talos::diff`, which should show no changes.
 
 ## The chart values
 
@@ -75,7 +75,7 @@ In `kube-prometheus-stack/app/helmrelease.yaml`:
 
 ```yaml
 kubeControllerManager:
-  endpoints: &controlPlaneNodes [10.0.11.1, 10.0.11.2, 10.0.11.3]
+  endpoints: &controlPlaneNodes [10.0.21.1, 10.0.21.2, 10.0.21.3]
 kubeScheduler:
   endpoints: *controlPlaneNodes
 kubeEtcd:
@@ -111,7 +111,7 @@ done
 etcd's metrics listener answers on every node:
 
 ```bash
-for ip in 10.0.11.1 10.0.11.2 10.0.11.3; do
+for ip in 10.0.21.1 10.0.21.2 10.0.21.3; do
   curl -s http://$ip:2381/metrics | grep -m1 '^etcd_server_has_leader'
 done
 # etcd_server_has_leader 1, three times
@@ -120,9 +120,9 @@ done
 The controller-manager and scheduler still refuse anonymous requests. **This must return 401 or 403**; a 200 means the authentication assumption in [ADR 0004](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0004-control-plane-metrics-on-the-lan.md) no longer holds:
 
 ```bash
-curl -sk -o /dev/null -w '%{http_code}\n' https://10.0.11.1:10257/metrics   # 401 or 403
-curl -sk -o /dev/null -w '%{http_code}\n' https://10.0.11.1:10259/metrics   # 401 or 403
-curl -sk https://10.0.11.1:10257/healthz                                    # ok (anonymous by design)
+curl -sk -o /dev/null -w '%{http_code}\n' https://10.0.21.1:10257/metrics   # 401 or 403
+curl -sk -o /dev/null -w '%{http_code}\n' https://10.0.21.1:10259/metrics   # 401 or 403
+curl -sk https://10.0.21.1:10257/healthz                                    # ok (anonymous by design)
 ```
 
 Prometheus has three targets up for each job:

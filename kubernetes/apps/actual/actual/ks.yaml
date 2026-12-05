@@ -22,6 +22,8 @@ spec:
     - name: volsync                 # the ReplicationSource CRD
       namespace: volsync-system
   interval: 1h
+  # Held until VolSync restores the volume (docs/plans/furies-migration.md, phase 6).
+  suspend: true
   path: ./kubernetes/apps/actual/actual/app
   patches: []                       # required by the FluxInstance's injected patch
   postBuild:

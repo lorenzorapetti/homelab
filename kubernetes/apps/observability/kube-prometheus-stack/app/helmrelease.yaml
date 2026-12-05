@@ -33,7 +33,7 @@ spec:
     # HTTP on 2381, the metrics-only listener.
     # Docs: docs/docs/kubernetes/observability/control-plane-metrics.md
     kubeControllerManager:
-      endpoints: &controlPlaneNodes [10.0.11.1, 10.0.11.2, 10.0.11.3]
+      endpoints: &controlPlaneNodes [10.0.21.1, 10.0.21.2, 10.0.21.3]
     kubeScheduler:
       endpoints: *controlPlaneNodes
     kubeEtcd:

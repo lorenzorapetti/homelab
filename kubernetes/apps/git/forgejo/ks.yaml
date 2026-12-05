@@ -62,6 +62,8 @@ spec:
     - name: prometheus-operator-crds  # for its ServiceMonitor
       namespace: observability
   interval: 1h
+  # Held until VolSync restores the volume (docs/plans/furies-migration.md, phase 6).
+  suspend: true
   path: ./kubernetes/apps/git/forgejo/app
   patches: []                       # required by the FluxInstance's injected patch
   postBuild:

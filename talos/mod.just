@@ -35,7 +35,7 @@ upgrade *args:
 
 [doc("Upgrade Kubernetes to kubernetesVersion from topf.yaml (pass --dry-run to preview)")]
 upgrade-k8s *args:
-    talosctl --nodes 10.0.11.1 upgrade-k8s --to "$(yq '.kubernetesVersion' topf.yaml)" {{ args }}
+    talosctl --nodes 10.0.21.1 upgrade-k8s --to "$(yq '.kubernetesVersion' topf.yaml)" {{ args }}
 
 # --full=false wipes only STATE and EPHEMERAL: a full wipe would also erase the
 # Talos install on sda, and the VMs have no other boot media.

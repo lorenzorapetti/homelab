@@ -15,13 +15,17 @@ All the commands below run inside `devenv shell` (see [Local tools](#local-tools
 
 ## Nodes
 
-| Node | IP | Role |
-| --- | --- | --- |
-| `talos-1` | `10.0.11.1` | control plane + workloads |
-| `talos-2` | `10.0.11.2` | control plane + workloads |
-| `talos-3` | `10.0.11.3` | control plane + workloads |
+| Node | Proxmox host | IP | Role |
+| --- | --- | --- | --- |
+| `talos-1` | `megaera` | `10.0.21.1` | control plane + workloads |
+| `talos-2` | `alecto` | `10.0.21.2` | control plane + workloads |
+| `talos-3` | `tisiphone` | `10.0.21.3` | control plane + workloads |
 
-The VMs are spread over two Proxmox hosts: `talos-1` and `talos-2` on `hecate` (`10.0.10.1`), and `talos-3` on `persephone` (`10.0.10.2`). The cluster started the way Jonas did, with three control-plane VMs on one Proxmox host ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform)). talos-3 moved to persephone when that host was added ([Adding a Proxmox host](#adding-a-proxmox-host)). Two hosts still give only **partial hardware redundancy**. If persephone dies, etcd keeps quorum on talos-1 and talos-2. If hecate dies, it takes two of the three etcd members with it, and the cluster stops. The Kubernetes API VIP is `10.0.11.10`, the gateway is `10.0.0.1`, and the netmask is `/16`. The full address plan is in the [network map](/kubernetes/intro#network-map).
+The VMs run one per host on the Proxmox cluster `furies` at the second site: `megaera` (`10.0.20.1`), `alecto` (`10.0.20.2`) and `tisiphone` (`10.0.20.3`). That gives **full hardware redundancy** for the control plane: whichever host dies, etcd keeps quorum on the other two nodes, and so does Proxmox's own cluster.
+
+The cluster started the way Jonas did, with three control-plane VMs on one Proxmox host ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform)), at home on `hecate`. talos-3 then moved to `persephone` when that host was added ([Adding a Proxmox host](#adding-a-proxmox-host)), which still left only partial redundancy: losing hecate took two of the three etcd members with it. In December 2026 the cluster was rebuilt on `furies` from Git and R2 ([migration plan](https://github.com/lorenzorapetti/homelab/blob/main/docs/plans/furies-migration.md)). The old cluster on `underworld` is powered off, the future staging cluster.
+
+The Kubernetes API VIP is `10.0.21.10`, the gateway is `10.0.0.1`, and the netmask is `/16`. The full address plan is in the [network map](/kubernetes/intro#network-map).
 
 ## Talos image: the schematic
 
@@ -71,7 +75,7 @@ Jonas uses [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/l
 
 ```hcl
 provider "proxmox" {
-  endpoint  = var.proxmox_endpoint      # https://10.0.10.1:8006/
+  endpoint  = var.proxmox_endpoint      # https://10.0.20.1:8006/
   api_token = var.proxmox_api_token     # "terraform@pve!provider=<uuid>"
   insecure  = true                      # Proxmox's self-signed certificate
 
@@ -79,7 +83,7 @@ provider "proxmox" {
     agent    = true
     username = "root"
     dynamic "node" {                    # one per Proxmox host
-      for_each = var.proxmox_hosts      # { hecate = "10.0.10.1", persephone = "10.0.10.2" }
+      for_each = var.proxmox_hosts      # { megaera = "10.0.20.1", alecto = "10.0.20.2", tisiphone = "10.0.20.3" }
       content {
         name    = node.key
         address = node.value
@@ -89,7 +93,7 @@ provider "proxmox" {
 }
 ```
 
-Any node of a Proxmox cluster serves the API for the whole cluster, so `endpoint` stays on hecate.
+Any node of a Proxmox cluster serves the API for the whole cluster, so `endpoint` stays on megaera.
 
 These are the provider arguments documented in the [provider docs](https://github.com/bpg/terraform-provider-proxmox/blob/main/docs/index.md). Jonas used username/password and says an API token would be better ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform)). SSH is "only required" for a few operations, including disk imports from a local file. Importing with `import_from` goes through the API instead ([When is SSH required?](https://github.com/bpg/terraform-provider-proxmox/blob/main/docs/index.md)). Jonas's disk import broke when his Proxmox login shell was fish, so the SSH user on the Proxmox hosts must use a POSIX shell. The explicit `ssh.node` block keeps the provider from guessing the host's SSH address.
 
@@ -113,8 +117,8 @@ This is adapted from Jonas's resource ([post 2](https://jonashietala.se/blog/202
 - **`.raw.zst`, not `.raw.xz`.** Jonas's URL ends in `.raw.xz` while his `decompression_algorithm` is `zst`. The factory serves both (`HEAD` returns 200 for each), and the provider can't decompress xz (it accepts `gz`, `lzo`, `zst` or `bz2`), so the URL uses `.raw.zst` ([download_file docs](https://github.com/bpg/terraform-provider-proxmox/blob/main/docs/resources/virtual_environment_download_file.md)).
 - **`proxmox_download_file`.** In v0.123 `proxmox_virtual_environment_download_file` is deprecated, and `terraform validate` warns it "will be removed in v1.0". The arguments are the same.
 - **The schematic is in the file name**, so changing extensions downloads a new image instead of reusing an old file with the same Talos version.
-- **The Talos version is 1.14.5**, matching `talosctl` in the devenv shell.
-- **One download per host.** `local` is per-node storage, so a VM can only be built from an image on its own host. A `moved` block mapped the original single image to `talos["hecate"]`.
+- **The Talos version is 1.14.7**, the same as `talosVersion` in `talos/topf.yaml`, so new nodes don't upgrade right after install.
+- **One download per host.** `local` is per-node storage, so a VM can only be built from an image on its own host. On the old cluster, a `moved` block mapped the original single image to `talos["hecate"]`.
 
 Compressed images must be attached with `file_id`, not `import_from` ([vm docs](https://github.com/bpg/terraform-provider-proxmox/blob/main/docs/resources/virtual_environment_vm.md)).
 
@@ -126,7 +130,7 @@ Compressed images must be attached with `file_id`, not `import_from` ([vm docs](
 resource "proxmox_virtual_environment_vm" "talos" {
   for_each        = var.nodes
   name            = each.key
-  node_name       = each.value.proxmox_node    # "hecate" or "persephone"
+  node_name       = each.value.proxmox_node    # "megaera", "alecto" or "tisiphone"
   migrate         = true                       # a node_name change live-migrates the VM
   timeout_migrate = 3600
   on_boot         = true
@@ -141,11 +145,11 @@ resource "proxmox_virtual_environment_vm" "talos" {
 
   agent { enabled = true }                     # needs the qemu-guest-agent extension
   cpu {
-    cores = each.value.cores                   # 2 (talos-3: 4)
+    cores = each.value.cores                   # 4
     type  = "host"
   }
   memory {
-    dedicated = each.value.memory_mb           # 6656 (talos-3: 8192)
+    dedicated = each.value.memory_mb           # 12288
     floating  = 0                              # no ballooning
   }
 
@@ -165,7 +169,7 @@ resource "proxmox_virtual_environment_vm" "talos" {
   disk {
     datastore_id = var.vm_datastore
     interface    = "scsi1"
-    size         = each.value.longhorn_disk_gb # 200
+    size         = each.value.longhorn_disk_gb # 256
     discard      = "on"
     ssd          = true
   }
@@ -176,8 +180,8 @@ resource "proxmox_virtual_environment_vm" "talos" {
     datastore_id = var.vm_datastore
     ip_config {
       ipv4 {
-        address = each.value.ip                # e.g. 10.0.11.1/16, flat 10.0.0.0/16 LAN
-        gateway = var.gateway                  # 10.0.0.1
+        address = each.value.ip                # e.g. 10.0.21.1/16, flat 10.0.0.0/16 LAN
+        gateway = var.gateway                  # 10.0.0.1, the second site's router
       }
     }
   }
@@ -203,16 +207,16 @@ Where the settings come from:
 
 ### Sizing
 
-Both hosts are Intel N100s (4 cores, 16GB RAM, 1TB SSD):
+The three `furies` hosts each have 6 cores and 16GB of RAM, and each runs one VM:
 
-| | `talos-1`, `talos-2` (hecate) | `talos-3` (persephone) | Why |
-| --- | --- | --- | --- |
-| CPU | 2 cores each | 4 cores | The Talos control-plane **minimum** is 2, and 4 is recommended ([system requirements](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements.md)). hecate's two VMs use all 4 of its cores. talos-3 gets all of persephone's |
-| RAM | 6.5GB each (13GB, leaving ~2.4GB for Proxmox) | 8GB (half the host) | Talos recommends 4GiB+ for control planes, and every node also runs workloads. persephone keeps 8GB free |
-| System disk | 50GB | 50GB | Above the 10GiB minimum and Jonas's 40GB suggestion for real workloads. Talos recommends 100GiB ([system requirements](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements.md)). The system disks are about 30% used so far, so 50GB is enough for now |
-| Longhorn disk | 200GB | 200GB | Volumes have 2 replicas, so about 300GB is usable cluster-wide |
+| | Each VM | Why |
+| --- | --- | --- |
+| CPU | 4 cores | The Talos control-plane **minimum** is 2, and 4 is recommended ([system requirements](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements.md)). That leaves 2 cores per host for Proxmox, and for `dns-2` on megaera |
+| RAM | 12GB | Talos recommends 4GiB+ for control planes, and every node also runs workloads. That leaves about 4GB per host for Proxmox, and for `dns-2` on megaera |
+| System disk | 50GB | Above the 10GiB minimum and Jonas's 40GB suggestion for real workloads. Talos recommends 100GiB ([system requirements](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements.md)). The old cluster's system disks were about 30% used, so 50GB is enough for now |
+| Longhorn disk | 256GB | Volumes have 2 replicas, so about 384GB is usable cluster-wide |
 
-Until 2026-11-21, all three VMs ran on hecate with 2 cores and 4.5GB each. That was tight, and it was [open question 3](/kubernetes/adding-apps#open-questions). Resizing reboots the VM, so it's done one node at a time ([Adding a Proxmox host](#adding-a-proxmox-host)).
+The old cluster on `underworld` (two Intel N100s, 4 cores and 16GB each) was much tighter. Until 2026-11-21, all three VMs ran on hecate with 2 cores and 4.5GB each, which was [open question 3](/kubernetes/adding-apps#open-questions). After that, talos-1 and talos-2 had 2 cores and 6.5GB each on hecate, and talos-3 had 4 cores and 8GB on persephone. Resizing reboots the VM, so it's done one node at a time ([Resizing VMs](#resizing-vms)).
 
 The Longhorn disk is a **separate virtual disk**, not a partition on the system disk. The Talos Longhorn guide selects a non-system disk with a `UserVolumeConfig` ([guide](https://docs.siderolabs.com/kubernetes-guides/csi/longhorn.md)).
 
@@ -227,24 +231,24 @@ See [SOPS](/kubernetes/sops) and the [justfile](/kubernetes/getting-started/boot
 
 ## Creating the VMs
 
-From an empty Proxmox host to three VMs in maintenance mode. Steps 1–4 are one-time setup. After that, every change is `just tf::plan` / `just tf::apply`.
+From an empty Proxmox cluster to three VMs in maintenance mode. Steps 1–4 are one-time setup. After that, every change is `just tf::plan` / `just tf::apply`.
 
 ### 0. Prerequisites
 
 - `devenv shell` at the repo root, and a YubiKey plugged in (`gpg --card-status` shows the card).
-- Your SSH key in the ssh-agent and in `root@10.0.10.1`'s `authorized_keys`. Check with `ssh -o BatchMode=yes root@10.0.10.1 true`. Root's login shell must not be fish (see [Provider](#provider)).
+- Your SSH key in the ssh-agent and in root's `authorized_keys` on every Proxmox host. Check with `for h in 10.0.20.1 10.0.20.2 10.0.20.3; do ssh -o BatchMode=yes root@$h true; done`. Root's login shell must not be fish (see [Provider](#provider)).
 - `variables.auto.tfvars` matches the hosts: `proxmox_hosts` lists every Proxmox node by hostname, datastores `local-lvm` (VM disks) and `local` (with the ISO content type), bridge `vmbr0`.
 
 ### 1. Proxmox role
 
-In the Proxmox UI (`https://10.0.10.1:8006/`, logged in as root with the Linux PAM realm): **Datacenter → Permissions → Roles → Create**, name `Terraform`. The quickest way is to paste this into **hecate → Shell** instead:
+In the Proxmox UI (`https://10.0.20.1:8006/`, logged in as root with the Linux PAM realm): **Datacenter → Permissions → Roles → Create**, name `Terraform`. The quickest way is to paste this into **megaera → Shell** instead. The role, user and token live in `/etc/pve`, so steps 1–3 are once per Proxmox cluster (the old `underworld` has its own):
 
 ```bash
 # Proxmox VE 9. On PVE 8, replace VM.GuestAgent.Audit with VM.Monitor.
 pveum role add Terraform -privs "Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,SDN.Audit,SDN.Use,Sys.Audit,Sys.Modify,VM.Allocate,VM.Audit,VM.Config.CDROM,VM.Config.CPU,VM.Config.Cloudinit,VM.Config.Disk,VM.Config.HWType,VM.Config.Memory,VM.Config.Network,VM.Config.Options,VM.Console,VM.Migrate,VM.PowerMgmt,VM.GuestAgent.Audit"
 ```
 
-The provider docs' example role also grants user, permission and pool management. The provider calls that list "likely too permissive for most use cases" ([provider docs](https://github.com/bpg/terraform-provider-proxmox/blob/main/docs/index.md)). This narrower role covers downloading the image and creating, updating and destroying VMs. `SDN.Audit`/`SDN.Use` must stay: without them, PVE hides the bridges and the provider can't resolve the node's address. `VM.Migrate` is for moving VMs between hosts. On PVE 9 this list was enough for `plan`, the image download, creating the VMs, and live-migrating talos-3 to persephone. `destroy` hasn't been tried yet. If a run fails with `403` / "Permission check failed", the error names the missing privilege. Add it under **Roles → Terraform → Edit**.
+The provider docs' example role also grants user, permission and pool management. The provider calls that list "likely too permissive for most use cases" ([provider docs](https://github.com/bpg/terraform-provider-proxmox/blob/main/docs/index.md)). This narrower role covers downloading the image and creating, updating and destroying VMs. `SDN.Audit`/`SDN.Use` must stay: without them, PVE hides the bridges and the provider can't resolve the node's address. `VM.Migrate` is for moving VMs between hosts. On PVE 9 this list was enough for `plan`, the image download, creating the VMs, and (on the old cluster) live-migrating talos-3 to persephone. `destroy` hasn't been tried yet. If a run fails with `403` / "Permission check failed", the error names the missing privilege. Add it under **Roles → Terraform → Edit**.
 
 ### 2. User and permission
 
@@ -272,19 +276,19 @@ sops decrypt --extract '["proxmox_api_token"]' secrets.sops.yaml | cut -d= -f1  
 
 ```bash
 just tf::init    # providers only, no secrets
-just tf::plan    # touch the YubiKey: 4 to add (the image + 3 VMs)
+just tf::plan    # touch the YubiKey: 6 to add (one image per host + 3 VMs)
 just tf::apply   # touch again, then type "yes"
 ```
 
-`apply` downloads the Talos image to `hecate` (about 235MB compressed) and creates `talos-1..3`. The state comes back as `terraform.tfstate.sops.json`, even if `apply` fails.
+`apply` downloads the Talos image to each host (about 235MB compressed) and creates `talos-1..3`. The state comes back as `terraform.tfstate.sops.json`, even if `apply` fails.
 
 ### 5. Check the VMs
 
-- **Console.** **hecate → talos-N → Console** shows the Talos dashboard in stage *Maintenance*, with the node's `10.0.11.N` IP.
+- **Console.** **megaera → talos-1 → Console** (alecto for talos-2, tisiphone for talos-3) shows the Talos dashboard in stage *Maintenance*, with the node's `10.0.21.N` IP.
 - **Disks.** Each node shows the system disk as `sda` (`54 GB`, which is 50GiB in decimal units) and the Longhorn disk as `sdb` (`215 GB`, 200GiB). Both report transport `virtio` and model `QEMU HARDDISK`. The cloud-init drive shows up as `sr0`. The Talos install disk is therefore `/dev/sda`:
 
   ```bash
-  for n in 1 2 3; do talosctl get disks --insecure -n 10.0.11.$n; done
+  for n in 1 2 3; do talosctl get disks --insecure -n 10.0.21.$n; done
   ```
 
 - **Idempotency.** A second run must change nothing. `-detailed-exitcode` exits `0` for no changes and `2` for a diff:
@@ -299,13 +303,13 @@ Commit `infrastructure/secrets.sops.yaml` and `infrastructure/terraform.tfstate.
 
 ## Adding a Proxmox host
 
-How `persephone` (`10.0.10.2`) joined on 2026-11-20/21 and took `talos-3`. A migration keeps the VM's identity: the same node, IP, etcd member and Longhorn data. That is much simpler than replacing the node.
+How `persephone` (`10.0.10.2`) joined the old cluster's Proxmox cluster, `underworld`, on 2026-11-20/21 and took `talos-3`. A migration keeps the VM's identity: the same node, IP, etcd member and Longhorn data. That is much simpler than replacing the node.
 
 ### The Proxmox cluster
 
 - **Install.** PVE 9 with the same layout as hecate: `local` (ISO content) plus `local-lvm` (thin LVM), `vmbr0` on the LAN NIC, static `10.0.10.2/16`, gateway `10.0.0.1`, DNS `10.0.1.30`. Root's login shell stays bash ([Provider](#provider)). It joined the tailnet, but not as a subnet router ([Remote access](/kubernetes/remote-access-tailscale)).
 - **Cluster.** `pvecm create underworld` on hecate, then `pvecm add 10.0.10.1` on the new, empty host. hecate's running VMs weren't affected, and the `Terraform` role, user and token in `/etc/pve` apply cluster-wide.
-- **No QDevice, on purpose.** With two votes, losing either host leaves the other without quorum, so `/etc/pve` turns read-only and VMs can't be started or changed until the host is back. A QDevice (`corosync-qnetd` on a third machine) would fix that. For a staging cluster it isn't worth it.
+- **No QDevice, on purpose.** With two votes, losing either host leaves the other without quorum, so `/etc/pve` turns read-only and VMs can't be started or changed until the host is back. A QDevice (`corosync-qnetd` on a third machine) would fix that. For a staging cluster it isn't worth it. `furies` has three votes, so it keeps quorum with one host down and needs no QDevice.
 
 ### Terraform
 
@@ -333,7 +337,7 @@ kubectl -n longhorn-system get volumes.longhorn.io   # wait for every volume to 
 ```
 
 - **Single-instance CloudNativePG clusters block the drain.** Their `-primary` PDB allows 0 disruptions. For the drain, set `spec.nodeMaintenanceWindow: {inProgress: true, reusePVC: true}` on the `Cluster` with `kubectl patch`. CNPG then drops the PDB, and the database restarts on another node (minutes of downtime). Flux removes the field again at its next reconcile, because it isn't in git.
-- **The API VIP moves.** While the node holding `10.0.11.10` reboots, `kubectl` briefly fails with TLS handshake timeouts until another control-plane node takes the VIP over.
+- **The API VIP moves.** While the node holding `10.0.21.10` reboots, `kubectl` briefly fails with TLS handshake timeouts until another control-plane node takes the VIP over.
 
 ## Local tools
 

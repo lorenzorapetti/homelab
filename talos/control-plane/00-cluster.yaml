@@ -17,5 +17,5 @@ taints:
 # Kubernetes API VIP (see the network map). eth0 verified with talosctl get links.
 apiVersion: v1alpha1
 kind: Layer2VIPConfig
-name: 10.0.11.10
+name: 10.0.21.10
 link: eth0

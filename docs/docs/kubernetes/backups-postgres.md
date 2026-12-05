@@ -17,10 +17,12 @@ The databases today:
 
 | Cluster | Namespace | Files | Backups on R2 |
 | --- | --- | --- | --- |
-| `authentik-db` | `auth` | `kubernetes/apps/auth/authentik/db/` | `s3://<bucket>/authentik/authentik-db/` |
-| `observability-db` | `observability` | `kubernetes/apps/observability/observability-db/app/` | `s3://<bucket>/observability/observability-db/` |
-| `forgejo-db` | `git` | `kubernetes/apps/git/forgejo/db/` | `s3://<bucket>/forgejo/forgejo-db/` |
-| `orbit-db` | `orbit` | `kubernetes/apps/orbit/orbit/db/` | `s3://<bucket>/orbit/orbit-db/` |
+| `authentik-db` | `auth` | `kubernetes/apps/auth/authentik/db/` | `s3://<bucket>/authentik/authentik-db-prod-1/` |
+| `observability-db` | `observability` | `kubernetes/apps/observability/observability-db/app/` | `s3://<bucket>/observability/observability-db-prod-1/` |
+| `forgejo-db` | `git` | `kubernetes/apps/git/forgejo/db/` | `s3://<bucket>/forgejo/forgejo-db-prod-1/` |
+| `orbit-db` | `orbit` | `kubernetes/apps/orbit/orbit/db/` | `s3://<bucket>/orbit/orbit-db-prod-1/` |
+
+Each database was restored from R2 when the cluster moved to `furies` ([migration plan](https://github.com/lorenzorapetti/homelab/blob/main/docs/plans/furies-migration.md)), following [Replacing a lost database](#replacing-a-lost-database): its `cluster.yaml` recovers from the old cluster's folder (`<db>/`, the `serverName` in `externalClusters`) and archives to a new one, `<db>-prod-1/`. The old folders stay in R2 until the new ones' recovery window covers what's needed.
 
 The commands below use `authentik-db`. For `observability-db`, swap the names as in [Observability: backups](/kubernetes/observability/intro#backups).
 

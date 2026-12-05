@@ -21,6 +21,8 @@ spec:
     - name: authentik               # forward auth for Prometheus and Alertmanager
       namespace: auth
   interval: 1h
+  # Held until the restored databases are checked (docs/plans/furies-migration.md, phase 5.4).
+  suspend: true
   path: ./kubernetes/apps/observability/kube-prometheus-stack/app
   patches: []                       # required by the FluxInstance's injected patch
   postBuild:

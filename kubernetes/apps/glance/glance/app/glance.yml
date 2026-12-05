@@ -84,42 +84,47 @@ pages:
                 <tbody>
                   <tr><td><code>10.0.0.1</code></td><td>Router / default gateway</td><td></td></tr>
                   <tr><td><code>10.0.0.0/24</code></td><td>DHCP clients</td><td>Nothing static here</td></tr>
-                  <tr><td><code>10.0.1.30</code></td><td><code>nyx</code>: Technitium (Home DNS), Traefik for <code>*.home.${SECRET_DOMAIN}</code></td><td>Talos nameserver; ExternalDNS writes app records here</td></tr>
+                  <tr><td><code>10.0.1.30</code></td><td><code>nyx</code>: Technitium (Home DNS), Traefik for <code>*.home.${SECRET_DOMAIN}</code></td><td>Primary for the zone; the cluster reaches it through dns-2</td></tr>
                   <tr><td><code>10.0.10.0/24</code></td><td>Proxmox hosts</td><td>Cluster <code>underworld</code></td></tr>
-                  <tr><td><code>10.0.10.1</code></td><td><code>hecate</code></td><td>Terraform API endpoint, Tailscale subnet router</td></tr>
-                  <tr><td><code>10.0.10.2</code></td><td><code>persephone</code></td><td>On the tailnet, not a subnet router</td></tr>
-                  <tr><td><code>10.0.11.0/24</code></td><td>Talos VMs</td><td>Static via Terraform cloud-init, netmask <code>/16</code></td></tr>
-                  <tr><td><code>10.0.11.1</code>–<code>.3</code></td><td><code>talos-1</code>…<code>talos-3</code></td><td>Control plane + workloads</td></tr>
-                  <tr><td><code>10.0.11.10</code></td><td>Kubernetes API VIP</td><td>Talos <code>Layer2VIPConfig</code></td></tr>
-                  <tr><td><code>10.0.12.0/24</code></td><td>Cilium LB pool <code>.1</code>–<code>.254</code></td><td>L2 announcements (ARP), no BGP</td></tr>
-                  <tr><td><code>10.0.12.1</code></td><td>Shared Cilium Gateway</td><td>HTTP/HTTPS entry for all apps</td></tr>
-                  <tr><td><code>10.0.20.0/24</code></td><td>Proxmox hosts, second site</td><td>Other location, same <code>10.0.0.0/16</code> behind its own <code>10.0.0.1</code>; it only uses <code>10.0.2x.x</code>. Routed from the tailnet via megaera</td></tr>
-                  <tr><td><code>10.0.20.1</code></td><td><code>megaera</code></td><td>Second site</td></tr>
-                  <tr><td><code>10.0.20.2</code></td><td><code>alecto</code></td><td>Second site</td></tr>
-                  <tr><td><code>10.0.20.3</code></td><td><code>tisiphone</code></td><td>Second site</td></tr>
-                  <tr><td><code>10.0.21.30</code></td><td><code>dns-2</code>: DNS (Technitium), second site</td><td>LXC on <code>megaera</code>, cluster replica of nyx's Technitium. Proxmox hosts and DHCP at that site use it first, <code>10.0.0.1</code> second</td></tr>
+                  <tr><td><code>10.0.10.1</code></td><td><code>hecate</code></td><td>Tailscale subnet router. Old cluster (powered off, future staging)</td></tr>
+                  <tr><td><code>10.0.10.2</code></td><td><code>persephone</code></td><td>On the tailnet, not a subnet router. Old cluster (powered off, future staging)</td></tr>
+                  <tr><td><code>10.0.11.0/24</code></td><td>Old cluster's Talos VMs</td><td>Powered off, future staging</td></tr>
+                  <tr><td><code>10.0.11.1</code>–<code>.3</code></td><td>Old <code>talos-1</code>…<code>talos-3</code></td><td>Powered off</td></tr>
+                  <tr><td><code>10.0.11.10</code></td><td>Old cluster's API VIP</td><td>Powered off</td></tr>
+                  <tr><td><code>10.0.12.0/24</code></td><td>Old cluster's LB pool</td><td>Powered off</td></tr>
+                  <tr><td><code>10.0.12.1</code></td><td>Old cluster's Gateway</td><td>Powered off</td></tr>
+                  <tr><td><code>10.0.20.0/24</code></td><td>Proxmox hosts, second site</td><td>Cluster <code>furies</code>, runs the production cluster. Other location, same <code>10.0.0.0/16</code> behind its own <code>10.0.0.1</code>; it only uses <code>10.0.2x.x</code>. Routed from the tailnet via megaera</td></tr>
+                  <tr><td><code>10.0.20.1</code></td><td><code>megaera</code></td><td>Terraform API endpoint, Tailscale subnet router. Runs talos-1, dns-2</td></tr>
+                  <tr><td><code>10.0.20.2</code></td><td><code>alecto</code></td><td>Runs talos-2</td></tr>
+                  <tr><td><code>10.0.20.3</code></td><td><code>tisiphone</code></td><td>Runs talos-3</td></tr>
+                  <tr><td><code>10.0.21.30</code></td><td><code>dns-2</code>: DNS (Technitium), second site</td><td>LXC on <code>megaera</code>, cluster replica of nyx's Technitium. Proxmox hosts, DHCP and the Talos nodes at that site use it first, <code>10.0.0.1</code> second. ExternalDNS writes app records through it</td></tr>
+                  <tr><td><code>10.0.21.0/24</code></td><td>Talos VMs</td><td>Static via Terraform cloud-init, netmask <code>/16</code>; <code>.1</code>–<code>.19</code> reserved for the cluster</td></tr>
+                  <tr><td><code>10.0.21.1</code>–<code>.3</code></td><td><code>talos-1</code>…<code>talos-3</code></td><td>Control plane + workloads</td></tr>
+                  <tr><td><code>10.0.21.10</code></td><td>Kubernetes API VIP</td><td>Talos <code>Layer2VIPConfig</code></td></tr>
+                  <tr><td><code>10.0.22.0/24</code></td><td>Cilium LB pool <code>.1</code>–<code>.254</code></td><td>L2 announcements (ARP), no BGP</td></tr>
+                  <tr><td><code>10.0.22.1</code></td><td>Shared Cilium Gateway</td><td>HTTP/HTTPS entry for all apps</td></tr>
                   <tr><td><code>10.244.0.0/16</code></td><td>Pod CIDR</td><td>Cluster-internal only</td></tr>
                   <tr><td><code>10.96.0.0/12</code></td><td>Service CIDR</td><td>Cluster-internal only</td></tr>
                 </tbody>
               </table>
-              <p class="color-subdue margin-top-10">Routed from the tailnet via megaera: <code>10.0.20.0/24</code>, <code>10.0.21.0/24</code>. Via hecate: <code>10.0.1.30/32</code>, <code>10.0.10.1/32</code>, <code>10.0.11.0/24</code>, <code>10.0.12.0/24</code>.</p>
+              <p class="color-subdue margin-top-10">Routed from the tailnet via megaera: <code>10.0.20.0/24</code>, <code>10.0.21.0/24</code>, <code>10.0.22.0/24</code>. Via hecate (old cluster): <code>10.0.1.30/32</code>, <code>10.0.10.1/32</code>, <code>10.0.11.0/24</code>, <code>10.0.12.0/24</code>.</p>
       - size: small
         widgets:
           - type: html
             title: Proxmox hosts
             source: |
               <ul class="list list-gap-10">
-                <li><span class="color-highlight">hecate</span> <code>10.0.10.1</code><br>Intel N100, 4 cores, 16GB, 1TB SSD<br>Runs talos-1, talos-2</li>
-                <li><span class="color-highlight">persephone</span> <code>10.0.10.2</code><br>Intel N100, 4 cores, 16GB, 1TB SSD<br>Runs talos-3</li>
-                <li><span class="color-highlight">megaera</span> <code>10.0.20.1</code><br>6 cores, second site</li>
-                <li><span class="color-highlight">alecto</span> <code>10.0.20.2</code><br>6 cores, second site</li>
-                <li><span class="color-highlight">tisiphone</span> <code>10.0.20.3</code><br>6 cores, second site</li>
+                <li><span class="color-highlight">hecate</span> <code>10.0.10.1</code><br>Intel N100, 4 cores, 16GB, 1TB SSD<br>Old cluster (powered off)</li>
+                <li><span class="color-highlight">persephone</span> <code>10.0.10.2</code><br>Intel N100, 4 cores, 16GB, 1TB SSD<br>Old cluster (powered off)</li>
+                <li><span class="color-highlight">megaera</span> <code>10.0.20.1</code><br>6 cores, 16GB, second site<br>Runs talos-1, dns-2</li>
+                <li><span class="color-highlight">alecto</span> <code>10.0.20.2</code><br>6 cores, 16GB, second site<br>Runs talos-2</li>
+                <li><span class="color-highlight">tisiphone</span> <code>10.0.20.3</code><br>6 cores, 16GB, second site<br>Runs talos-3</li>
               </ul>
           - type: html
             title: Talos VMs
             source: |
               <ul class="list list-gap-10">
-                <li><span class="color-highlight">talos-1</span> <code>10.0.11.1</code><br>hecate · 2 cores · 6.5GB · 50 + 200GB</li>
-                <li><span class="color-highlight">talos-2</span> <code>10.0.11.2</code><br>hecate · 2 cores · 6.5GB · 50 + 200GB</li>
-                <li><span class="color-highlight">talos-3</span> <code>10.0.11.3</code><br>persephone · 4 cores · 8GB · 50 + 200GB</li>
+                <li><span class="color-highlight">talos-1</span> <code>10.0.21.1</code><br>megaera · 4 cores · 12GB · 50 + 256GB</li>
+                <li><span class="color-highlight">talos-2</span> <code>10.0.21.2</code><br>alecto · 4 cores · 12GB · 50 + 256GB</li>
+                <li><span class="color-highlight">talos-3</span> <code>10.0.21.3</code><br>tisiphone · 4 cores · 12GB · 50 + 256GB</li>
               </ul>

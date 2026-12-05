@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-# The shared Gateway `main` on 10.0.12.1 and its wildcard certificate.
+# The shared Gateway `main` on 10.0.22.1 and its wildcard certificate.
 # Docs: docs/docs/kubernetes/getting-started/bootstrap.md#the-shared-gateway
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

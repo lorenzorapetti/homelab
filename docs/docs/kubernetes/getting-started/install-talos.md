@@ -47,7 +47,7 @@ Rendered machine configs contain the cluster CA keys in plain text. `.gitignore`
 ```yaml
 ---
 clusterName: homelab
-clusterEndpoint: https://10.0.11.10:6443   # the API VIP
+clusterEndpoint: https://10.0.21.10:6443   # the API VIP
 kubernetesVersion: 1.37.2
 talosVersion: 1.14.5                       # bump + `just talos::upgrade`; talos_version in the tfvars only seeds new VMs (docs: Upgrades)
 schematicId: "@schematic.yaml"
@@ -56,13 +56,13 @@ secretsPath: secrets.sops.yaml
 
 nodes:
   - host: talos-1
-    ip: 10.0.11.1
+    ip: 10.0.21.1
     role: control-plane
   - host: talos-2
-    ip: 10.0.11.2
+    ip: 10.0.21.2
     role: control-plane
   - host: talos-3
-    ip: 10.0.11.3
+    ip: 10.0.21.3
     role: control-plane
 ```
 
@@ -111,13 +111,13 @@ serviceSubnets: ["10.96.0.0/12"]
 apiVersion: v1alpha1
 kind: ResolverConfig
 nameservers:
-  - address: 10.0.1.30   # LAN DNS server (see the network map); no public fallback
+  - address: 10.0.21.30  # dns-2, the second site's DNS server (see the network map); no public fallback
 ```
 
 - **`KubeNetworkConfig`**: the cluster-internal CIDRs from the [network map](/kubernetes/intro#network-map), written out explicitly ([KubeNetworkConfig reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/kubernetes/kubenetworkconfig.md)). Patches *replace* these lists rather than appending to them ([patching](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching.md)).
-- **`ResolverConfig`**: same shape as [cluster-template's](https://github.com/onedr0p/cluster-template/blob/main/template/config/talos/all/21-network.yaml.j2). The only nameserver is the LAN DNS server `10.0.1.30`, so every lookup, including local-only names, gets the same answer. Jonas adds `1.1.1.1` as a fallback after his router ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform)); I don't. `10.0.1.30` runs outside the cluster, so the nodes don't need the cluster up to resolve names. The trade-off: if `10.0.1.30` is down, the nodes can't resolve anything, including image registries.
+- **`ResolverConfig`**: same shape as [cluster-template's](https://github.com/onedr0p/cluster-template/blob/main/template/config/talos/all/21-network.yaml.j2). The only nameserver is `dns-2` (`10.0.21.30`), the second site's Technitium, a replica of the home DNS server on `nyx` ([DNS: ExternalDNS](/kubernetes/dns-externaldns#replica-at-the-second-site)), so every lookup, including local-only names, gets the same answer. The nodes can't use `nyx` (`10.0.1.30`) itself, as the old cluster did: both sites use `10.0.0.0/16`, so it isn't reachable from here. Jonas adds `1.1.1.1` as a fallback after his router ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform)); I don't. `dns-2` runs outside the cluster, so the nodes don't need the cluster up to resolve names. The trade-off: if `dns-2` is down, the nodes can't resolve anything, including image registries.
 
-Node addresses aren't in any patch. They come from the Proxmox cloud-init data that Terraform sets (`10.0.11.x/16`, gateway `10.0.0.1`), which the `nocloud` platform reads, as in Jonas's setup ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform), [nocloud docs](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/cloud-platforms/nocloud.md)).
+Node addresses aren't in any patch. They come from the Proxmox cloud-init data that Terraform sets (`10.0.21.x/16`, gateway `10.0.0.1`, the second site's router), which the `nocloud` platform reads, as in Jonas's setup ([post 2](https://jonashietala.se/blog/2026/05/22/talos_linux_on_proxmox_with_terraform), [nocloud docs](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/cloud-platforms/nocloud.md)).
 
 ### `all/20-longhorn.yaml`
 
@@ -132,7 +132,7 @@ labels:
   topology.kubernetes.io/zone: {{ .Node.Data.proxmoxHost }}
 ```
 
-Each node is labelled with the Proxmox host it runs on, which each node's `data.proxmoxHost` in `topf.yaml` sets (`hecate` for talos-1 and talos-2, `persephone` for talos-3). `labels` is a `KubeNodeConfig` field in Talos 1.14 ([KubeNodeConfig reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/kubernetes/kubenodeconfig.md)). It merges with the control-plane patch's `KubeNodeConfig`, which removes the taint. Longhorn uses the label to keep a volume's replicas on different hosts ([Storage: Longhorn](/kubernetes/storage-longhorn#vm-disks)). When a VM moves to another host, update `proxmoxHost` together with `proxmox_node` in the tfvars, then `just talos::apply`.
+Each node is labelled with the Proxmox host it runs on, which each node's `data.proxmoxHost` in `topf.yaml` sets (`megaera` for talos-1, `alecto` for talos-2, `tisiphone` for talos-3). `labels` is a `KubeNodeConfig` field in Talos 1.14 ([KubeNodeConfig reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/kubernetes/kubenodeconfig.md)). It merges with the control-plane patch's `KubeNodeConfig`, which removes the taint. Longhorn uses the label to keep a volume's replicas on different hosts ([Storage: Longhorn](/kubernetes/storage-longhorn#vm-disks)). When a VM moves to another host, update `proxmoxHost` together with `proxmox_node` in the tfvars, then `just talos::apply`.
 
 ### Control-plane patches
 
@@ -158,7 +158,7 @@ taints:
 # Kubernetes API VIP (see the network map)
 apiVersion: v1alpha1
 kind: Layer2VIPConfig
-name: 10.0.11.10
+name: 10.0.21.10
 link: eth0
 ```
 
@@ -205,11 +205,11 @@ topf kubeconfig --validity 8760h > ../kubeconfig
 ### Checking the result
 
 ```bash
-talosctl get extensions -n 10.0.11.1            # qemu-guest-agent, iscsi-tools, util-linux-tools
-talosctl get discoveredvolumes -n 10.0.11.1     # sda: system partitions only; sdb: the longhorn partition
-talosctl get volumestatus -n 10.0.11.1          # the longhorn user volume is ready
+talosctl get extensions -n 10.0.21.1            # qemu-guest-agent, iscsi-tools, util-linux-tools
+talosctl get discoveredvolumes -n 10.0.21.1     # sda: system partitions only; sdb: the longhorn partition
+talosctl get volumestatus -n 10.0.21.1          # the longhorn user volume is ready
 talosctl etcd members                           # three members
-curl -sk https://10.0.11.10:6443/version        # the VIP answers
+curl -sk https://10.0.21.10:6443/version        # the VIP answers
 kubectl describe nodes | grep Taints            # <none>
 just talos::diff --allow-not-ready              # no changes
 ```

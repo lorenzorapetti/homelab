@@ -13,9 +13,3 @@ resource "proxmox_download_file" "talos" {
   file_name               = "talos-v${var.talos_version}-${substr(var.talos_schematic_id, 0, 8)}-nocloud-amd64.img"
   overwrite               = false
 }
-
-# Single-host era: the image was one un-keyed resource on hecate.
-moved {
-  from = proxmox_download_file.talos
-  to   = proxmox_download_file.talos["hecate"]
-}

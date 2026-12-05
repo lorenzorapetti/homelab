@@ -20,9 +20,9 @@ The cluster starts as a [bare skeleton](/kubernetes/getting-started/bootstrap), 
 
 ## Hardware
 
-This is a staging cluster. It runs on two Intel N100 mini PCs, each with 4 cores, 16GB of RAM and a 1TB SSD: `hecate` (`10.0.10.1`) and `persephone` (`10.0.10.2`). Together they form the Proxmox cluster `underworld`. hecate runs `talos-1` and `talos-2`, and persephone runs `talos-3` (see [Deploying the infrastructure](/kubernetes/getting-started/deploying-the-infrastructure#nodes)).
+The cluster runs at the second site, on the Proxmox cluster `furies`: three 6-core hosts with 16GB of RAM, `megaera` (`10.0.20.1`), `alecto` (`10.0.20.2`) and `tisiphone` (`10.0.20.3`). Each runs one Talos VM: `talos-1`, `talos-2` and `talos-3` (see [Deploying the infrastructure](/kubernetes/getting-started/deploying-the-infrastructure#nodes)).
 
-A second site, in another location, runs three 6-core Proxmox hosts: `megaera` (`10.0.20.1`), `alecto` (`10.0.20.2`) and `tisiphone` (`10.0.20.3`).
+The first cluster ran at home on two Intel N100 mini PCs (4 cores, 16GB of RAM, 1TB SSD), `hecate` (`10.0.10.1`) and `persephone` (`10.0.10.2`), the Proxmox cluster `underworld`. It moved to `furies` in December 2026 ([migration plan](https://github.com/lorenzorapetti/homelab/blob/main/docs/plans/furies-migration.md)); its VMs are powered off and kept as the future staging cluster.
 
 ## Network map
 
@@ -32,24 +32,26 @@ The LAN is one flat `10.0.0.0/16` behind the router at `10.0.0.1`. DHCP only han
 | --- | --- | --- |
 | `10.0.0.1` | Router / default gateway | |
 | `10.0.0.0/24` | DHCP clients | Not used for anything static |
-| `10.0.1.30` | `nyx`: Technitium (Home DNS) and Traefik for `*.home.lorenzolab.com` | First nameserver on the Talos nodes (`ResolverConfig`). ExternalDNS writes app records here ([DNS: ExternalDNS](/kubernetes/dns-externaldns)) |
-| `10.0.10.0/24` | Proxmox hosts | Cluster `underworld` |
-| `10.0.10.1` | `hecate` | Proxmox API endpoint for Terraform; Tailscale subnet router. Runs `talos-1`, `talos-2` |
-| `10.0.10.2` | `persephone` | On the tailnet, not a subnet router. Runs `talos-3` |
-| `10.0.11.0/24` | Talos VMs | Static, set by Terraform cloud-init. Netmask `/16`, gateway `10.0.0.1` |
-| `10.0.11.1`–`10.0.11.3` | `talos-1`…`talos-3` | Control plane + workloads |
-| `10.0.11.10` | Kubernetes API VIP | Talos `Layer2VIPConfig` on the control-plane nodes ([Install Talos](/kubernetes/getting-started/install-talos#control-plane-patches)) |
-| `10.0.12.0/24` | Cilium LB IPAM pool, `10.0.12.1`–`10.0.12.254` | Announced with Cilium L2 announcements (ARP). Everything is on one flat L2 segment, so no BGP is needed ([Bootstrap: Cilium](/kubernetes/getting-started/bootstrap#cilium-networking)) |
-| `10.0.12.1` | Shared Cilium `Gateway` | HTTP/HTTPS entry point for all apps |
-| `10.0.20.0/24` | Proxmox hosts, second site | Another location with its own router, also `10.0.0.1` on `10.0.0.0/16`. That site only uses `10.0.2x.x` (and DHCP `10.0.0.x`), and this one never uses `10.0.2x.x`, so the two can be routed over Tailscale without overlapping. Routed from the tailnet via `megaera` ([Remote access over Tailscale](/kubernetes/remote-access-tailscale#second-site-megaera)) |
-| `10.0.20.1` | `megaera` | Second site |
-| `10.0.20.2` | `alecto` | Second site |
-| `10.0.20.3` | `tisiphone` | Second site |
-| `10.0.21.30` | `dns-2`: DNS (Technitium), second site | LXC on `megaera`, a cluster replica of `nyx`'s Technitium ([DNS: ExternalDNS](/kubernetes/dns-externaldns#replica-at-the-second-site)). The second site's Proxmox hosts and DHCP use it first and the router (`10.0.0.1`) second |
+| `10.0.1.30` | `nyx`: Technitium (Home DNS) and Traefik for `*.home.lorenzolab.com` | Primary for `lorenzolab.com`. The cluster can't reach it (both sites use `10.0.0.0/16`): ExternalDNS's updates reach it through `dns-2` ([DNS: ExternalDNS](/kubernetes/dns-externaldns)) |
+| `10.0.10.0/24` | Proxmox hosts | Cluster `underworld`: the old cluster, powered off, future staging |
+| `10.0.10.1` | `hecate` | Tailscale subnet router. Ran the old `talos-1`, `talos-2` |
+| `10.0.10.2` | `persephone` | On the tailnet, not a subnet router. Ran the old `talos-3` |
+| `10.0.11.0/24` | Old cluster's Talos VMs (`10.0.11.1`–`.3`, API VIP `10.0.11.10`) | Powered off, future staging |
+| `10.0.12.0/24` | Old cluster's LB pool (Gateway `10.0.12.1`) | Powered off, future staging |
+| `10.0.20.0/24` | Proxmox hosts, second site | Cluster `furies`, which runs the cluster. Another location with its own router, also `10.0.0.1` on `10.0.0.0/16`. That site only uses `10.0.2x.x` (and DHCP `10.0.0.x`), and this one never uses `10.0.2x.x`, so the two can be routed over Tailscale without overlapping. Routed from the tailnet via `megaera` ([Remote access over Tailscale](/kubernetes/remote-access-tailscale#second-site-megaera)) |
+| `10.0.20.1` | `megaera` | Proxmox API endpoint for Terraform; Tailscale subnet router. Runs `talos-1`, `dns-2` |
+| `10.0.20.2` | `alecto` | Runs `talos-2` |
+| `10.0.20.3` | `tisiphone` | Runs `talos-3` |
+| `10.0.21.30` | `dns-2`: DNS (Technitium), second site | LXC on `megaera`, a cluster replica of `nyx`'s Technitium ([DNS: ExternalDNS](/kubernetes/dns-externaldns#replica-at-the-second-site)). The second site's Proxmox hosts and DHCP use it first and the router (`10.0.0.1`) second. Nameserver on the Talos nodes (`ResolverConfig`); ExternalDNS sends its updates here, and it passes them on to `nyx` |
+| `10.0.21.0/24` | Talos VMs | Static, set by Terraform cloud-init. Netmask `/16`, gateway `10.0.0.1`. `.1`–`.19` are reserved for the cluster |
+| `10.0.21.1`–`10.0.21.3` | `talos-1`…`talos-3` | Control plane + workloads |
+| `10.0.21.10` | Kubernetes API VIP | Talos `Layer2VIPConfig` on the control-plane nodes ([Install Talos](/kubernetes/getting-started/install-talos#control-plane-patches)) |
+| `10.0.22.0/24` | Cilium LB IPAM pool, `10.0.22.1`–`10.0.22.254` | Announced with Cilium L2 announcements (ARP). Everything is on one flat L2 segment, so no BGP is needed ([Bootstrap: Cilium](/kubernetes/getting-started/bootstrap#cilium-networking)) |
+| `10.0.22.1` | Shared Cilium `Gateway` | HTTP/HTTPS entry point for all apps |
 | `10.244.0.0/16` | Pod CIDR | **Cluster-internal only.** Doesn't overlap the LAN |
 | `10.96.0.0/12` | Service CIDR | **Cluster-internal only** (`10.96.0.0`–`10.111.255.255`). Doesn't overlap the LAN |
 
-`10.0.20.0/24` and `10.0.21.0/24` are reachable from the tailnet through `megaera`. `10.0.1.30/32`, `10.0.10.1/32`, `10.0.11.0/24` and `10.0.12.0/24` are also reachable from the tailnet, through hecate as a subnet router ([Remote access over Tailscale](/kubernetes/remote-access-tailscale)).
+`10.0.20.0/24`, `10.0.21.0/24` and `10.0.22.0/24` are reachable from the tailnet through `megaera`. `10.0.1.30/32`, `10.0.10.1/32`, `10.0.11.0/24` and `10.0.12.0/24` (the old cluster) are also reachable from the tailnet, through hecate as a subnet router ([Remote access over Tailscale](/kubernetes/remote-access-tailscale)).
 
 The pod and service CIDRs are the values in Talos's `KubeNetworkConfig` reference example ([reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/kubernetes/kubenetworkconfig.md)). That page doesn't state defaults, so I set them explicitly in the Talos patches to be safe.
 

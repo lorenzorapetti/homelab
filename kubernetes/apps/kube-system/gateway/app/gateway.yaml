@@ -10,7 +10,7 @@ spec:
   gatewayClassName: cilium
   addresses:
     - type: IPAddress
-      value: 10.0.12.1              # LB IPAM; spec.addresses, not the deprecated annotation
+      value: 10.0.22.1              # LB IPAM; spec.addresses, not the deprecated annotation
   listeners:
     - name: https
       protocol: HTTPS

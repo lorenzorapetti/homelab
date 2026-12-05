@@ -46,12 +46,12 @@ So `infrastructure/vms.tf` has `lifecycle { ignore_changes = [disk[0].file_id] }
 - **Start from a healthy cluster**, and check again after each step:
 
   ```bash
-  talosctl --nodes 10.0.11.1 health
+  talosctl --nodes 10.0.21.1 health
   kubectl get nodes
   cilium status --wait
   ```
 
-- **Take an etcd snapshot before a minor upgrade:** `talosctl --nodes 10.0.11.1 etcd snapshot etcd.snapshot`. The file holds every Secret in the cluster in plain text, so keep it out of Git and delete it once the upgrade is done.
+- **Take an etcd snapshot before a minor upgrade:** `talosctl --nodes 10.0.21.1 etcd snapshot etcd.snapshot`. The file holds every Secret in the cluster in plain text, so keep it out of Git and delete it once the upgrade is done.
 - **Run everything inside `devenv shell`.** It sets `TALOSCONFIG` and `KUBECONFIG`.
 
 ## Talos
