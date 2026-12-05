@@ -55,8 +55,6 @@ spec:
     - name: prometheus-operator-crds  # for the chart's ServiceMonitors
       namespace: observability
   interval: 1h
-  # Held until the restored databases are checked (docs/plans/furies-migration.md, phase 5.4).
-  suspend: true
   path: ./kubernetes/apps/auth/authentik/app
   patches: []                       # required by the FluxInstance's injected patch
   postBuild:
