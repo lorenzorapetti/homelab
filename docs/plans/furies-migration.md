@@ -1,6 +1,6 @@
 # Migration plan: production cluster to the second site (Furies)
 
-Status: **draft, for review** (2026-12-05). Nothing here has been run yet.
+Status: **done** (2026-12-05). Production runs on `furies`; see [Results](#results). The "Afterwards" items are still open.
 
 ## Goal
 
@@ -575,6 +575,32 @@ kubectl get replicationsource -A -o custom-columns=NS:.metadata.namespace,NAME:.
 In R2, the `<db>-prod-1/` folders now hold WAL and a base backup. Run the [restore test](../docs/kubernetes/backups-postgres.md#restore-test) against `authentik-db` with `serverName: authentik-db-prod-1`: the new archive is only trusted once restored from.
 
 Note **T6**. RTO = T6 - T1.
+
+## Results
+
+Run on 2026-12-05. Times are CET (UTC+1).
+
+| | Time | |
+| --- | --- | --- |
+| T0 | 15:27 | Freeze: Flux and the apps stopped |
+| T1 | 15:36 | Old cluster off (final WAL, base backups and restic snapshots done) |
+| T2 | 15:46 | Terraform: 3 VMs created |
+| T3 | 16:29 | 3 nodes Ready (about 40 minutes lost to the two problems below) |
+| T4 | 16:36 | Everything Ready except the held apps; the 4 databases recovered by 16:33 |
+| T5 | 16:58 | Apps released, all Kustomizations Ready |
+| T6 | 17:01 | Verification done, restore test from `authentik-db-prod-1` passed |
+
+- **Downtime** (apps unavailable): T0 to T5, about 1 h 30 min. **RTO** (T6 - T1): about 1 h 25 min.
+- **RPO: zero.** The row counts of every table of the four databases (230, 92, 131 and 191 tables) matched the baseline from 3.3, and the three volumes' file lists (path, size, mtime) matched 3.4.
+- **Databases:** each CNPG recovery took about 2 minutes (base backups from 3.5, so almost no WAL to replay). **Volumes:** restic restores took 18 s (Forgejo, 231 MiB), 7 s (Orbit, empty) and 7 s (Actual).
+- **New archive proven:** the restore test from `serverName: authentik-db-prod-1` passed in 114 s; the first base backups and VolSync syncs on the new cluster succeeded.
+- **The new Let's Encrypt wildcard certificate** was issued within minutes; ExternalDNS rewrote every record to `10.0.22.1` through `dns-2`.
+
+What went wrong:
+
+1. **`dns-2` couldn't resolve anything outside its own zones.** Its forwarders are Quad9 over DNS-over-QUIC, a setting replicated from `dns-1`, but the container lacked `libmsquic`, so every forwarded query failed without sending a packet. The nodes have only `dns-2` as resolver, so kubelet and etcd couldn't pull their images. Phase 0.2 and 1.3 had only tested the zone, not recursion. Fixed by installing `libmsquic` on `dns-2` ([DNS: ExternalDNS](../docs/kubernetes/dns-externaldns.md#replica-at-the-second-site)).
+2. **Talos doesn't retry a failed image pull.** `etcd` and `kubelet` stayed `Failed` after DNS was fixed; rebooting the three (still empty) nodes started them. etcd then waited for a bootstrap again, because the one from `talos::create` ran before etcd had ever started: `talosctl -n 10.0.21.1 bootstrap`.
+3. **`kubectl run --rm -i` can print a volume's file list twice** when it can't attach in time and falls back to streaming the logs (Actual's list in 3.4). Compare with `sort -u` on both sides.
 
 ## Rollback
 

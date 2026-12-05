@@ -110,6 +110,12 @@ Orbit and Actual are plain manifests, not HelmReleases: suspend and resume their
 
 The repository can also be opened from any machine with restic, using the four values in Secret `forgejo-volsync`.
 
+### Results
+
+| Date | Volumes | Took | Result |
+| --- | --- | --- | --- |
+| 2026-12-05 | `forgejo` (866 files, 231 MiB), `orbit` (empty), `actual` (4 files, 1.6 MiB), into new PVCs on the second site's cluster | 18 s, 7 s, 7 s | Pass. Each restored the snapshot taken at the freeze, and the file lists (path, size, modification time) matched the old volumes. Done by hand before the apps' Kustomizations were released ([migration plan, phase 6](https://github.com/lorenzorapetti/homelab/blob/main/docs/plans/furies-migration.md#phase-6-restore-the-volumes)). |
+
 ## Alerts
 
 From `kubernetes/apps/volsync-system/volsync/app/prometheusrule.yaml`:

@@ -213,6 +213,8 @@ kubectl get pvc -n auth     # authentik-db-restore-test-1 goes away a few second
 | Date | Base backup | Restored to | Took | Result |
 | --- | --- | --- | --- | --- |
 | 2026-11-20 | 09:45 UTC (the first one) | latest WAL, about 10:10 UTC | under 2 min, 29 MB | Pass. Users, the `lorenzo` login at 09:53, 11 events up to 09:58 and 777 migrations all matched the live database. Everything after 09:45 came from WAL replay. |
+| 2026-12-05 | the latest nightly in `authentik-db/` | latest WAL at the time | 4 min 32 s, 92 MB | Pass, before the move to the second site. 3 users, 108 events, 777 migrations, all matching. |
+| 2026-12-05 | 15:31 UTC, the first in `authentik-db-prod-1/` | latest WAL, about 15:59 UTC | 1 min 54 s, 92 MB | Pass, on the new cluster, from the new folder (`serverName: authentik-db-prod-1`). 3 users, 108 events, 777 migrations, all matching. |
 
 ## Restoring to a point in time
 
@@ -232,11 +234,11 @@ The time must be inside the recovery window. You can then inspect the copy, or d
 
 ## Replacing a lost database
 
-Use this when `authentik-db` itself is gone or broken: the volume was lost, or the cluster was rebuilt from scratch. **This procedure is not yet tested here.** Run the restore test first, to make sure the backups are good.
+Use this when `authentik-db` itself is gone or broken: the volume was lost, or the cluster was rebuilt from scratch. Tested on 2026-12-05 for all four databases, when production moved to the second site ([migration plan](https://github.com/lorenzorapetti/homelab/blob/main/docs/plans/furies-migration.md#results)): each recovered in about 2 minutes, with identical row counts in every table. Run the restore test first, to make sure the backups are good.
 
 You can't restore a `Cluster` in place. `bootstrap` only runs when a Cluster is created, so the broken Cluster is deleted and a new one with the same name is created from R2.
 
-The new Cluster must archive to a new folder. Its WAL timeline starts where the old one stopped, and the plugin won't archive into a folder that already holds another server's WAL. The plugin's `serverName` parameter in `.spec.plugins` gives the new folder its name. Recovery still reads the old one (`authentik-db`).
+The new Cluster must archive to a new folder. Its WAL timeline starts where the old one stopped, and the plugin won't archive into a folder that already holds another server's WAL. The plugin's `serverName` parameter in `.spec.plugins` gives the new folder its name. Recovery still reads the old one. Today the live Cluster archives to `authentik-db-prod-1/`, so the next replacement reads that folder and writes to `authentik-db-prod-2/`.
 
 ### 1. Stop Flux and authentik
 
@@ -273,13 +275,13 @@ In `kubernetes/apps/auth/authentik/db/cluster.yaml`, replace `bootstrap.initdb`,
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: authentik-r2
-          serverName: authentik-db           # read from the old folder
+          serverName: authentik-db-prod-1    # read from the current folder
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: authentik-r2
-        serverName: authentik-db-2           # write to a new folder
+        serverName: authentik-db-prod-2      # write to a new folder
 ```
 
 Commit and push.
@@ -316,6 +318,6 @@ EOF
 kubectl get backups.postgresql.cnpg.io -n auth -w
 ```
 
-Leave `bootstrap.recovery` in `cluster.yaml`. CNPG ignores `bootstrap` on an existing Cluster, and if the Cluster is ever lost again it restores from R2 again instead of starting empty. Point `externalClusters` at `authentik-db-2` then, and archive to `authentik-db-3`.
+Leave `bootstrap.recovery` in `cluster.yaml`. CNPG ignores `bootstrap` on an existing Cluster, and if the Cluster is ever lost again it restores from R2 again instead of starting empty. Point `externalClusters` at `authentik-db-prod-2` then, and archive to `authentik-db-prod-3`.
 
-The old `authentik-db/` folder stays in R2. Delete it by hand once the new folder's recovery window covers what you need.
+The old folder stays in R2. Delete it by hand once the new folder's recovery window covers what you need.
