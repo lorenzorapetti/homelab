@@ -19,7 +19,7 @@ spec:
       # The Talos user volume (talos/all/20-longhorn.yaml) on each VM's scsi1 disk.
       defaultDataPath: /var/mnt/longhorn
       # Volumes created outside a StorageClass (e.g. from the UI).
-      defaultReplicaCount: 2
+      defaultReplicaCount: 3
       # Zones are Proxmox hosts (topology.kubernetes.io/zone, talos/all/30-zone.yaml.tpl).
       # Scheduling already prefers another zone (replicaZoneSoftAntiAffinity defaults to
       # true); best-effort also moves existing replicas so a volume's two copies end up on
@@ -28,9 +28,9 @@ spec:
     persistence:
       # The only StorageClass in the cluster.
       defaultClass: true
-      # Two replicas survive one node down (a Talos upgrade, a VM failure), and with
-      # one per Proxmox host, one host down. A third would land on hecate again.
-      defaultClassReplicaCount: 2
+      # One replica per node, and so per Proxmox host. With one host down (a Talos
+      # upgrade, a failed host) every volume still has two copies.
+      defaultClassReplicaCount: 3
       reclaimPolicy: Delete
     # Exposed at longhorn.<domain> behind authentik forward auth by the longhorn-ui
     # Kustomization (../ui/httproute.yaml), not the chart's httproute: that one

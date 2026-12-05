@@ -16,7 +16,8 @@ spec:
     - name: cloudnative-pg
       rules:
         # The scrape failing (pod gone or not running) or the exporter unable
-        # to reach Postgres. With one instance per Cluster, the app is down.
+        # to reach Postgres. Every Cluster has a primary and a standby: if the
+        # primary went, the standby should have been promoted; if not, the app is down.
         - alert: CNPGInstanceDown
           expr: |
             label_replace(
@@ -35,7 +36,7 @@ spec:
               {{ $labels.pod }} of Cluster {{ $labels.namespace }}/{{ $labels.cluster }} has not been
               reachable for 5 minutes. Check `kubectl get cluster -n {{ $labels.namespace }} {{ $labels.cluster }}`
               and the pod's events and logs.
-        # Only with more than one instance per Cluster (none today).
+        # The standby of each Cluster (two instances each).
         - alert: CNPGReplicationLagging
           expr: |
             label_replace(

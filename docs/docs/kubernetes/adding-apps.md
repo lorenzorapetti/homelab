@@ -50,7 +50,7 @@ How the order is built:
 ## Data
 
 - **Postgres runs in the cluster** on CloudNativePG, with one `Cluster` per app ([ADR 0002](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0002-cloudnativepg-fresh-start.md)).
-- **Backups.** The cluster writes every backup to one Cloudflare R2 bucket. Postgres uses the CNPG Barman Cloud plugin, other volumes use VolSync with restic ([ADR 0003](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0003-backups-to-r2.md)). Checking, testing and restoring Postgres backups: [Backups: Postgres](/kubernetes/backups-postgres). While all VMs share one host, Longhorn replicas aren't a backup.
+- **Backups.** The cluster writes every backup to one Cloudflare R2 bucket. Postgres uses the CNPG Barman Cloud plugin, other volumes use VolSync with restic ([ADR 0003](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0003-backups-to-r2.md)). Checking, testing and restoring Postgres backups: [Backups: Postgres](/kubernetes/backups-postgres). Longhorn replicas and Postgres standbys aren't a backup: they copy a deletion as faithfully as a write.
 
 ## Authentik forward auth with Cilium Gateway
 

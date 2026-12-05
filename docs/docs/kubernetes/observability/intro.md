@@ -134,7 +134,7 @@ Longhorn's metrics, dashboard and alerts are on the [Longhorn page](/kubernetes/
 
 Grafana keeps users, folders, preferences and alerting state in Postgres, not in a SQLite file on a PVC. The database is `grafana`, owned by role `grafana`, in the CNPG `Cluster` `observability-db`:
 
-- One instance, Postgres 18.7, 5Gi on Longhorn, as for `authentik-db`.
+- Two instances (a primary and a standby on another node), Postgres 18.7, 5Gi each on Longhorn, as for `authentik-db`.
 - **One Cluster for the whole namespace.** Unlike other apps, which each have their own Cluster ([ADR 0002](https://github.com/lorenzorapetti/homelab/blob/main/docs/adr/0002-cloudnativepg-fresh-start.md)), the observability apps share this one, because they are upgraded and restored as one stack. `initdb` created `grafana`; later databases get their own role (`spec.managed.roles`) and a `Database` object.
 - Grafana connects to Service `observability-db-rw` over TLS (`ssl_mode: require`). CNPG generated the password into Secret `observability-db-app`, and Grafana reads it as `GF_DATABASE_PASSWORD`.
 - Because Grafana has no state of its own, its pod can move between nodes freely.

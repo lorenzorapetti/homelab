@@ -214,7 +214,7 @@ The three `furies` hosts each have 6 cores and 16GB of RAM, and each runs one VM
 | CPU | 4 cores | The Talos control-plane **minimum** is 2, and 4 is recommended ([system requirements](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements.md)). That leaves 2 cores per host for Proxmox, and for `dns-2` on megaera |
 | RAM | 12GB | Talos recommends 4GiB+ for control planes, and every node also runs workloads. That leaves about 4GB per host for Proxmox, and for `dns-2` on megaera |
 | System disk | 50GB | Above the 10GiB minimum and Jonas's 40GB suggestion for real workloads. Talos recommends 100GiB ([system requirements](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements.md)). The old cluster's system disks were about 30% used, so 50GB is enough for now |
-| Longhorn disk | 256GB | Volumes have 2 replicas, so about 384GB is usable cluster-wide |
+| Longhorn disk | 256GB | Volumes have 3 replicas, one per node, so about 256GB is usable cluster-wide |
 
 The old cluster on `underworld` (two Intel N100s, 4 cores and 16GB each) was much tighter. Until 2026-11-21, all three VMs ran on hecate with 2 cores and 4.5GB each, which was [open question 3](/kubernetes/adding-apps#open-questions). After that, talos-1 and talos-2 had 2 cores and 6.5GB each on hecate, and talos-3 had 4 cores and 8GB on persephone. Resizing reboots the VM, so it's done one node at a time ([Resizing VMs](#resizing-vms)).
 
@@ -336,7 +336,7 @@ kubectl uncordon talos-3
 kubectl -n longhorn-system get volumes.longhorn.io   # wait for every volume to be healthy
 ```
 
-- **Single-instance CloudNativePG clusters block the drain.** Their `-primary` PDB allows 0 disruptions. For the drain, set `spec.nodeMaintenanceWindow: {inProgress: true, reusePVC: true}` on the `Cluster` with `kubectl patch`. CNPG then drops the PDB, and the database restarts on another node (minutes of downtime). Flux removes the field again at its next reconcile, because it isn't in git.
+- **CloudNativePG switches over first.** Every `Cluster` has two instances on different nodes. If the drained node holds a primary, CNPG promotes the standby before the PDB lets the old primary go ([CNPG docs](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.2/docs/src/kubernetes_upgrade.md)): a few seconds of lost connections, not minutes of downtime. Until 2026-12-05 the Clusters had one instance and `enablePDB: false`, so a drain restarted the database on another node instead.
 - **The API VIP moves.** While the node holding `10.0.21.10` reboots, `kubectl` briefly fails with TLS handshake timeouts until another control-plane node takes the VIP over.
 
 ## Local tools

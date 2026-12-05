@@ -614,9 +614,9 @@ Possible until the new cluster has taken writes that matter (in practice: until 
 
 ## Afterwards
 
-- **Record the results**: T0-T6, RTO, RPO, restore times per database and volume, anything that went wrong. Add rows to the Results tables in `backups-postgres.md` and `backups-volsync.md`, and mark "Replacing a lost database" as tested.
-- **ADR**: production moved to the second site, and why (more hosts, three failure domains), and how DNS works for it (resolving and updates through `dns-2`).
-- **Revisit single-host assumptions** now that each node has its own host: `instances: 1` and `enablePDB: false` on the CNPG Clusters (comments say "while all VMs share one host"), Longhorn `defaultReplicaCount: 2`, and the hardware-redundancy text in `deploying-the-infrastructure.md`.
+- **Done:** ~~**Record the results**~~ ([Results](#results)): T0-T6, RTO, RPO, restore times per database and volume, anything that went wrong. Add rows to the Results tables in `backups-postgres.md` and `backups-volsync.md`, and mark "Replacing a lost database" as tested.
+- **Done:** ~~**ADR**~~ ([ADR 0008](../adr/0008-production-at-the-second-site.md)): production moved to the second site, and why (more hosts, three failure domains), and how DNS works for it (resolving and updates through `dns-2`).
+- **Done:** ~~**Revisit single-host assumptions**~~ (CNPG `instances: 2` with PDBs, Longhorn 3 replicas) now that each node has its own host: `instances: 1` and `enablePDB: false` on the CNPG Clusters (comments say "while all VMs share one host"), Longhorn `defaultReplicaCount: 2`, and the hardware-redundancy text in `deploying-the-infrastructure.md`.
 - **Tailscale**: hecate's routes `10.0.11.0/24` and `10.0.12.0/24` now only reach a powered-off cluster; leave them for staging or drop them. Consider a second subnet router at the second site for failover.
 - **R2**: the old `<db>/` folders stay until the `-prod-1` recovery windows cover 30 days, then delete them by hand.
 - **Staging**: decide the two-cluster layout (D3), restructure the repo, and bring the underworld cluster back on `*.staging.lorenzolab.com` from `archive/underworld/`. It must get its own R2 paths (or bucket), its own ExternalDNS `txtOwnerId`, and must never sync production's `kubernetes/apps` as is.

@@ -75,7 +75,7 @@ kubectl logs -n auth "$PRIMARY" -c plugin-barman-cloud --tail=50
 | `CNPGBackupFailed` | the newest base backup attempt failed: its time is later than the newest successful backup's | 5m | warning | [Base backup](#base-backup-failed-or-stale) |
 | `CNPGBackupStale` | the newest base backup on R2 is more than 26 hours old | 10m | warning | [Base backup](#base-backup-failed-or-stale) |
 | `CNPGInstanceDown` | an instance can't be scraped, or its exporter can't reach Postgres | 5m | critical | `kubectl describe` the pod |
-| `CNPGReplicationLagging` | a replica is more than 5 minutes behind | 5m | warning | Never fires today: every Cluster has one instance |
+| `CNPGReplicationLagging` | a replica is more than 5 minutes behind | 5m | warning | `kubectl cnpg status`, the standby's log |
 
 **Why WAL archiving is the critical one.** A restore replays WAL on top of a base backup. If archiving stops, R2 falls further behind with every write, and nothing in R2 covers those writes until archiving works again. Unarchived WAL also piles up on the Postgres volume until it's full. A failed base backup is less urgent: the previous one plus the WAL archived since still restore to any point, the replay just takes longer. A failed backup gets retried the next night.
 
