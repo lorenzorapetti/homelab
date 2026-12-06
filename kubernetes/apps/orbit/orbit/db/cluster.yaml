@@ -12,7 +12,7 @@ spec:
   # promoted; a drain of that node switches over first. CNPG's default PDBs
   # (enablePDB) stay on: with a standby to switch to they no longer block drains.
   instances: 2
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie
   # Orbit refuses to start unless the database uses the builtin locale provider
   # with C.UTF-8 (docs/self-hosting-postgres.md upstream). The restored database
   # keeps the locale it was created with; a fresh initdb needs encoding UTF8,
