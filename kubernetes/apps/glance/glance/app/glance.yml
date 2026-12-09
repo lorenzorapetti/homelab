@@ -52,6 +52,15 @@ pages:
                   - title: persephone
                     url: https://persephone.pve.${SECRET_DOMAIN}
                     icon: sh:proxmox
+                  - title: megaera
+                    url: https://megaera.pve.${SECRET_DOMAIN}
+                    icon: sh:proxmox
+                  - title: alecto
+                    url: https://alecto.pve.${SECRET_DOMAIN}
+                    icon: sh:proxmox
+                  - title: tisiphone
+                    url: https://tisiphone.pve.${SECRET_DOMAIN}
+                    icon: sh:proxmox
           - type: group
             widgets:
               - type: hacker-news
