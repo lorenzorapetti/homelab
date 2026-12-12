@@ -18,7 +18,7 @@ spec:
     # adds -rootless. Its init scripts were checked against 17.0.2's CLI.
     image:
       # renovate: datasource=docker depName=code.forgejo.org/forgejo/forgejo
-      tag: 17.0.2
+      tag: 17.0.3
     # One replica on a ReadWriteOnce volume: the old pod must let go of it
     # before the new one starts (the chart's default).
     strategy:
