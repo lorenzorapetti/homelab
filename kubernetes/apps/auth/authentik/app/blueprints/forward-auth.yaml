@@ -111,6 +111,31 @@ entries:
     attrs:
       group: !Find [authentik_core.group, [name, authentik Admins]]
 
+  # --- Headlamp --------------------------------------------------------------
+  - model: authentik_providers_proxy.proxyprovider
+    id: provider-headlamp
+    identifiers:
+      name: Headlamp
+    attrs:
+      mode: forward_single
+      external_host: https://headlamp.${SECRET_DOMAIN}
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+  - model: authentik_core.application
+    id: app-headlamp
+    identifiers:
+      slug: headlamp
+    attrs:
+      name: Headlamp
+      provider: !KeyOf provider-headlamp
+      meta_launch_url: https://headlamp.${SECRET_DOMAIN}
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-headlamp
+      order: 0
+    attrs:
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+
   # --- The embedded outpost serves every provider above ----------------------
   - model: authentik_outposts.outpost
     identifiers:
@@ -121,3 +146,4 @@ entries:
         - !KeyOf provider-prometheus
         - !KeyOf provider-longhorn
         - !KeyOf provider-glance
+        - !KeyOf provider-headlamp

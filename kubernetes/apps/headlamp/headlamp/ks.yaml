@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Headlamp, a Kubernetes web UI with the CloudNativePG and Flux plugins, at
+# headlamp.<domain> behind authentik forward auth.
+# Docs: docs/docs/kubernetes/headlamp.md
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app headlamp
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: gateway
+      namespace: kube-system
+    - name: authentik               # forward auth
+      namespace: auth
+    - name: flux-operator           # ClusterRole flux-web-admin
+      namespace: flux-system
+    - name: cloudnative-pg          # ClusterRole cloudnative-pg-edit
+      namespace: cnpg-system
+  interval: 1h
+  path: ./kubernetes/apps/headlamp/headlamp/app
+  patches: []                       # required by the FluxInstance's injected patch
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: headlamp
+  timeout: 5m
+  wait: true

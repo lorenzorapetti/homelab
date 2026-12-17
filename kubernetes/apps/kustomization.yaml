@@ -18,3 +18,4 @@ resources:
   - ./git
   - ./orbit
   - ./actual
+  - ./headlamp

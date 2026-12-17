@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# Headlamp acts with its ServiceAccount's rights for whoever reaches it, so the
+# Gateway (after authentik's check) must be the only way in. Cilium's Gateway
+# proxies with the reserved `ingress` identity; `host` is the kubelet's probes.
+# Any other pod is denied.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: headlamp-from-gateway
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: headlamp
+  ingress:
+    - fromEntities:
+        - ingress
+        - host
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP

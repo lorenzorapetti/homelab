@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/rbac.authorization.k8s.io/clusterrolebinding_v1.json
+# What every Headlamp user can do (they all act as ServiceAccount headlamp):
+# read everything, plus Flux's reconcile, suspend and resume, workload restarts
+# and pod deletes. Same role as the Flux Web UI's admins (from the
+# flux-operator chart).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-flux-web-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: flux-web-admin
+subjects:
+  - kind: ServiceAccount
+    name: headlamp
+    namespace: headlamp
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/rbac.authorization.k8s.io/clusterrolebinding_v1.json
+# The CNPG plugin's actions: switchover (clusters/status), fencing, hibernation,
+# scaling, on-demand backups. From the cloudnative-pg chart.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: headlamp-cloudnative-pg-edit
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cloudnative-pg-edit
+subjects:
+  - kind: ServiceAccount
+    name: headlamp
+    namespace: headlamp

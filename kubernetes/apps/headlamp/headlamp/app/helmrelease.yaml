@@ -1,0 +1,68 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# Docs: docs/docs/kubernetes/headlamp.md
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: headlamp
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: headlamp
+      version: 0.46.0
+      sourceRef:
+        kind: HelmRepository
+        name: headlamp
+  values:
+    config:
+      inCluster: true
+      # The Kubernetes API server doesn't trust authentik, so Headlamp can't pass
+      # a user's own token on. Every user acts as Headlamp's ServiceAccount,
+      # which ./clusterrolebinding.yaml limits. Safe only because authentik's
+      # forward auth (./httproute.yaml) is the only way in: see
+      # ./ciliumnetworkpolicy.yaml.
+      unsafeUseServiceAccountToken: true
+      # No OIDC login here; the chart would otherwise create an empty Secret `oidc`.
+      oidc:
+        secret:
+          create: false
+      # The plugin manager installs the plugins after Headlamp starts.
+      watchPlugins: true
+      extraArgs:
+        # Skip Headlamp's token login: trust the user authentik's outpost puts
+        # in the request. The ExternalAuth filter overwrites any client-sent copy.
+        - -proxy-auth=true
+        - -proxy-auth-username-header=X-Authentik-Username
+        - -proxy-auth-email-header=X-Authentik-Email
+    # Bound in ./clusterrolebinding.yaml, not the chart's (cluster-admin by default).
+    clusterRoleBinding:
+      create: false
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    # A sidecar that installs the plugins from Artifact Hub with pluginctl at
+    # every start, then watches its config. Versions pinned here. Chart 0.46.0
+    # only takes the raw file (configContent); the structured `config` value is
+    # newer.
+    pluginsManager:
+      enabled: true
+      baseImage: docker.io/library/node:24-alpine
+      version: 0.2.0                # @headlamp-k8s/pluginctl, the first with a per-plugin `version`
+      configContent: |
+        plugins:
+          - name: cnpg-headlamp-plugin
+            source: https://artifacthub.io/packages/headlamp/cnpg-headlamp-plugin/cnpg-headlamp-plugin
+            version: 0.1.9
+          - name: headlamp_flux
+            source: https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_flux
+            version: 0.8.0
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 512Mi

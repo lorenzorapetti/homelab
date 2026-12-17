@@ -19,6 +19,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: glance
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: headlamp
   to:
     - group: ""
       kind: Service

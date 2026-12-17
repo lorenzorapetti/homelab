@@ -33,6 +33,9 @@ pages:
                   - title: Flux
                     url: https://flux.${SECRET_DOMAIN}
                     icon: di:flux-cd
+                  - title: Headlamp
+                    url: https://headlamp.${SECRET_DOMAIN}
+                    icon: di:headlamp
               - title: Apps
                 links:
                   - title: Forgejo
