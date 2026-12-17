@@ -11,5 +11,5 @@ spec:
     operation: copy
   ref:
     # Latest on 2026-11-19: operator 1.30.2. The chart's kubeVersion is >= 1.29.
-    tag: 0.29.2
+    tag: 0.30.0
   url: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
