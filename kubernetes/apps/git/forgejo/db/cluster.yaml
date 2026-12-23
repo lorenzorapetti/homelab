@@ -14,7 +14,7 @@ spec:
   instances: 2
   # The operator's own default, pinned. `minimal`: the backup tools run in the
   # plugin's sidecar, not in this image.
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie
   # Restored from R2 (docs/kubernetes/backups-postgres.md#replacing-a-lost-database):
   # reads the old cluster's folder, archives to a new one. CNPG ignores bootstrap
   # on an existing Cluster; if this one is lost, point serverName at forgejo-db-prod-1.
