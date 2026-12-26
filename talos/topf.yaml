@@ -4,7 +4,7 @@
 clusterName: homelab
 clusterEndpoint: https://10.0.21.10:6443   # the API VIP (control-plane/00-cluster.yaml)
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
-kubernetesVersion: 1.37.4
+kubernetesVersion: 1.38.0
 # renovate: datasource=github-releases depName=siderolabs/talos
 talosVersion: 1.14.8                      # bump + `just talos::upgrade`; talos_version in the tfvars only seeds new VMs (docs: Upgrades)
 schematicId: "@schematic.yaml"
