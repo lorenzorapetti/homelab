@@ -44,6 +44,7 @@ in {
     cilium-cli
     fluxcd
     k9s
+    kube-linter # lint Kubernetes manifests: `kube-linter lint kubernetes`
     renovate # renovate-config-validator, and `renovate --platform=local --dry-run=lookup`
   ];
 
@@ -92,6 +93,7 @@ in {
     helmfile --version
     cilium version --client
     flux version --client
+    kube-linter version
     node --version
     actual --version
   '';
