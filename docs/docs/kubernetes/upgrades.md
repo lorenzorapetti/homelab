@@ -72,6 +72,8 @@ Use this for a new Talos version or for a changed `schematic.yaml` (adding or re
    just talos::upgrade
    ```
 
+   The recipe first stops if Longhorn has orphaned engines (`engine-instance` orphans): Longhorn counts them as attached volumes, so their node's drain would time out. It prints them with the command to delete them.
+
    It asks before each node. Control-plane nodes always go **one at a time**. On Talos ≥ 1.13, per node, topf pre-pulls the installer image, installs it, then cordons and drains the node (5-minute timeout), reboots it with kexec, waits until it has been Ready for 30 seconds, and uncordons it ([topf upgrade](https://github.com/postfinance/topf/blob/main/docs/commands/upgrade.md#behavior)). Talos itself refuses an upgrade that would cost etcd quorum. If a drain fails, topf stops and leaves that node cordoned, with the new image installed but not rebooted. Per topf's docs, "the node must be uncordoned and rebooted manually to recover": fix whatever blocks the eviction (usually a PodDisruptionBudget), then `kubectl uncordon <node>` and `talosctl --nodes <ip> reboot`. Then rerun `just talos::upgrade`; it skips the nodes that already run the target version. `--delete-if-eviction-fails` makes topf fall back to deleting the pods (bypassing PDBs) instead of giving up.
 4. **Check:** `talosctl version --short` shows the new tag on every node, `just talos::diff` shows no changes, and the health checks above pass.
 
@@ -95,6 +97,8 @@ A Talos upgrade doesn't change the Kubernetes version ([Talos upgrade guide](htt
    ```bash
    just talos::upgrade-k8s
    ```
+
+   The recipe (with `--dry-run` too) first stops unless every node is Ready, uncordoned and on `talosVersion`, and every attached Longhorn volume is healthy. It doesn't check Cilium or Flux compatibility: that stays step 1.
 
    This runs `talosctl upgrade-k8s --to <kubernetesVersion>`. It pre-pulls the images, updates kube-apiserver, kube-controller-manager and kube-scheduler one node at a time, updates the kubelet on every node, then re-applies the bootstrap manifests (CoreDNS) and prunes what's no longer needed ([Talos: upgrading Kubernetes](https://docs.siderolabs.com/kubernetes-guides/advanced-guides/upgrading-kubernetes.md)). kube-proxy is disabled, so there's no kube-proxy DaemonSet to update. "If the command fails for any reason, it can be safely restarted to continue the upgrade process from the moment of the failure."
 5. **Check:** `kubectl get nodes` shows the new version everywhere, the health checks pass, and `cilium status` is still OK.
