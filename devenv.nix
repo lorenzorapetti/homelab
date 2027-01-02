@@ -59,7 +59,7 @@ in {
     description = "Actual Budget CLI (@actual-app/cli)";
     exec = let
       # renovate: datasource=npm depName=@actual-app/cli
-      version = "26.12.0";
+      version = "27.1.0";
     in ''
       export ACTUAL_SESSION_TOKEN="''${ACTUAL_SESSION_TOKEN:-''${ACTUAL_API_KEY:-}}"
       export ACTUAL_DATA_DIR="''${ACTUAL_DATA_DIR:-${config.devenv.state}/actual-cli}"
